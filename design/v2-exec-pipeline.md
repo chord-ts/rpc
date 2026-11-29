@@ -100,7 +100,11 @@ interface ExecInput<Ctx = BaseContext> {
 //    JSON-RPC-специфика (ErrorCode, RpcError) живёт в protocol, не в ядре.
 type CoreErrorKind = 'not-found' | 'invalid-params' | 'invalid-output';
 class CoreError extends Error {
-  constructor(public kind: CoreErrorKind, message: string, public data?: unknown);
+  constructor(
+    public kind: CoreErrorKind,
+    message: string,
+    public data?: unknown
+  );
 }
 
 // 3. Единственный middleware-контракт.
@@ -135,8 +139,10 @@ function runChain<Ctx>(
   middlewares: Middleware<Ctx>[],
   terminal: (ctx: Ctx) => Promise<unknown>
 ): Promise<unknown> {
-  const dispatch = (i: number) => (c: Ctx): Promise<unknown> =>
-    i < middlewares.length ? middlewares[i](c, dispatch(i + 1)) : terminal(c);
+  const dispatch =
+    (i: number) =>
+    (c: Ctx): Promise<unknown> =>
+      i < middlewares.length ? middlewares[i](c, dispatch(i + 1)) : terminal(c);
   return dispatch(0)(ctx);
 }
 ```
@@ -145,7 +151,7 @@ function runChain<Ctx>(
 
 ```ts
 function dispatch(call, ctx): Promise<unknown> {
-  const desc = route(call.method);           // method → { service, method, schema }
+  const desc = route(call.method); // method → { service, method, schema }
   if (!desc) throw new CoreError('not-found', `Method not found: ${call.method}`);
   const terminal = (c) => invoke(desc, call.params, c); // new Service(c); validate; method; validate
   return runChain(ctx, [...composer.middlewares, ...desc.use], terminal);
@@ -165,14 +171,17 @@ JSON-RPC 2.0 уже задаёт корреляцию по `id`: запрос с
 ```ts
 type Call = { id: ID | null; method: string; params: unknown[] | object };
 
-function normalize(body: JSONRPC.Request | JSONRPC.Batch): Call[];  // Request -> [call]; Batch -> calls
+function normalize(body: JSONRPC.Request | JSONRPC.Batch): Call[]; // Request -> [call]; Batch -> calls
 
 async function exec(input: ExecInput): Promise<WireResult | WireResult[]> {
   const out: WireResult[] = [];
   for (const call of normalize(input.body)) {
     let value: unknown, error: ErrorObject | undefined;
-    try { value = await dispatch(call, input.ctx); }
-    catch (e) { error = toError(e); }        // CoreError.kind → код; RpcError как есть; прочее → InternalError
+    try {
+      value = await dispatch(call, input.ctx);
+    } catch (e) {
+      error = toError(e);
+    } // CoreError.kind → код; RpcError как есть; прочее → InternalError
     if (call.id != null) out.push(toWire(call.id, value, error)); // notification не порождает ответ
   }
   return Array.isArray(input.body) ? out : out[0];

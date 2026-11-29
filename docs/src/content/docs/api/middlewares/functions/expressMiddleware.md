@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "expressMiddleware"
+title: 'expressMiddleware'
 ---
 
 > **expressMiddleware**(): `Middleware`

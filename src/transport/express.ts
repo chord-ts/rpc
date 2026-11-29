@@ -23,14 +23,16 @@ export async function fromExpress(
   binding: HttpProtocol & { format?: Format<any> },
   req: ExpressReq,
   res: ExpressRes,
-  opts: { format?: Format<any> } = {},
+  opts: { format?: Format<any> } = {}
 ): Promise<void> {
   const format = opts.format ?? binding.format ?? json;
   let body: unknown;
   try {
     const raw = req.body;
     if (raw instanceof Uint8Array) {
-      body = raw.length ? format.decode(format.unit === 'bytes' ? raw : new TextDecoder().decode(raw)) : undefined;
+      body = raw.length
+        ? format.decode(format.unit === 'bytes' ? raw : new TextDecoder().decode(raw))
+        : undefined;
     } else {
       body = raw; // уже значение (express.json() / раннее извлечение) или undefined
     }
@@ -44,12 +46,21 @@ export async function fromExpress(
     return;
   }
   try {
-    const r = await binding.http.handle({ method: req.method, url: `http://localhost${req.originalUrl ?? req.url}`, body }, req.ctx);
+    const r = await binding.http.handle(
+      { method: req.method, url: `http://localhost${req.originalUrl ?? req.url}`, body },
+      req.ctx
+    );
     res.status(r.status);
-    for (const [k, v] of Object.entries({ 'content-type': format.contentType, ...r.headers })) res.set(k, v);
-    res.send(r.status === 204 ? null : r.raw ? (r.body as string | Uint8Array) : format.encode(r.body));
+    for (const [k, v] of Object.entries({ 'content-type': format.contentType, ...r.headers }))
+      res.set(k, v);
+    res.send(
+      r.status === 204 ? null : r.raw ? (r.body as string | Uint8Array) : format.encode(r.body)
+    );
   } catch {
     // Unexpected binding failure: generic 500, no internal message leaked, no rejected promise in the route.
-    res.status(500).set('content-type', 'application/json').send(JSON.stringify({ detail: 'Internal error' }));
+    res
+      .status(500)
+      .set('content-type', 'application/json')
+      .send(JSON.stringify({ detail: 'Internal error' }));
   }
 }

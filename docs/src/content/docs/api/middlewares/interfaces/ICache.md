@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "ICache"
+title: 'ICache'
 ---
 
 ## Methods
@@ -23,7 +23,7 @@ title: "ICache"
 
 [middlewares/cache.ts:7](https://github.com/chord-ts/rpc/blob/1be4c49/src/middlewares/cache.ts#L7)
 
-***
+---
 
 ### set()
 

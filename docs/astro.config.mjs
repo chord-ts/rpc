@@ -6,9 +6,9 @@ import starlightTypeDoc, { typeDocSidebarGroup } from 'starlight-typedoc';
 // https://astro.build/config
 export default defineConfig({
   // vite: {
-    // server: {
-      // watch: 
-    // }
+  // server: {
+  // watch:
+  // }
   // },
   integrations: [
     starlight({
@@ -24,15 +24,14 @@ export default defineConfig({
         {
           label: 'Guides',
           autogenerate: { directory: 'guides' }
-
         },
-				typeDocSidebarGroup
+        typeDocSidebarGroup
       ],
       customCss: ['./src/tailwind.css'],
       plugins: [
         // Generate the documentation.
         starlightTypeDoc({
-          entryPoints: ['../src/middlewares/index.ts', '../src/client.ts', '../src/server.ts',],
+          entryPoints: ['../src/middlewares/index.ts', '../src/client.ts', '../src/server.ts'],
           tsconfig: '../tsconfig.json',
           pagination: true,
           typeDoc: {
@@ -42,7 +41,7 @@ export default defineConfig({
             excludeProtected: true,
             githubPages: false,
             readme: 'none',
-            theme: 'starlight-typedoc',
+            theme: 'starlight-typedoc'
           }
           // watch: true,
         })

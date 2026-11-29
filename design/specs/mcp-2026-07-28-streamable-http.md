@@ -14,8 +14,8 @@
 > Revision 2026-07-28 changed the behavior of Streamable HTTP. Clients must
 > ensure they handle backwards compatibility correctly. Changes included:
 >
-> * Removal of the GET stream endpoint.
-> * Removal of protocol-level sessions.
+> - Removal of the GET stream endpoint.
+> - Removal of protocol-level sessions.
 >
 > See the [changelog](https://modelcontextprotocol.io/specification/2026-07-28/changelog.md) and
 > [Backward Compatibility](#backward-compatibility) below.
@@ -23,17 +23,17 @@
 In the **Streamable HTTP** transport, the server operates as an independent
 process that can handle multiple client connections. At a glance:
 
-* The server exposes a single HTTP endpoint (the **MCP endpoint**) that
+- The server exposes a single HTTP endpoint (the **MCP endpoint**) that
   accepts POST.
-* The client sends every JSON-RPC request or notification as its own HTTP
+- The client sends every JSON-RPC request or notification as its own HTTP
   POST.
-* The server answers each request with either a single JSON object or a
+- The server answers each request with either a single JSON object or a
   [Server-Sent Events][sse] (SSE) stream scoped to that request, carrying
   request-related notifications followed by the final response.
-* Server-to-client interactions (sampling, elicitation, roots) are embedded
+- Server-to-client interactions (sampling, elicitation, roots) are embedded
   in results as input requests per
   [Multi Round-Trip Requests (MRTR)][mrtr] ([SEP-2322][sep-2322]).
-* Long-lived change notifications (such as list changes and resource updates)
+- Long-lived change notifications (such as list changes and resource updates)
   are delivered on the response stream of a
   [`subscriptions/listen`][subscriptions-listen] request.
 
@@ -45,7 +45,6 @@ as the **MCP endpoint**) that supports POST. For example, this could be a URL
 like `https://example.com/mcp`.
 
 [http-sse]: https://modelcontextprotocol.io/specification/2024-11-05/basic/transports.md#http-with-sse
-
 [sse]: https://en.wikipedia.org/wiki/Server-sent_events
 
 ## Security & Endpoint
@@ -54,9 +53,9 @@ When implementing Streamable HTTP transport:
 
 1. Servers **MUST** validate the `Origin` header on all incoming connections
    to prevent DNS rebinding attacks.
-   * If the `Origin` header is present and invalid, servers **MUST** respond
+   - If the `Origin` header is present and invalid, servers **MUST** respond
      with HTTP 403 Forbidden. The HTTP response body **MAY** comprise a
-     JSON-RPC *error response* that has no `id`.
+     JSON-RPC _error response_ that has no `id`.
 2. When running locally, servers **SHOULD** bind only to localhost
    (127.0.0.1) rather than all network interfaces (0.0.0.0).
 3. Servers **SHOULD** implement proper authentication for all connections.
@@ -74,15 +73,15 @@ request to the MCP endpoint.
    `application/json` and `text/event-stream` as supported content types.
 3. The client **MUST** include the [request metadata headers](#request-metadata)
    on each POST request.
-4. The body of the HTTP POST **MUST** be a single JSON-RPC *request* or
-   *notification*. The client **MUST NOT** send JSON-RPC *responses*.
-5. If the body is a JSON-RPC *notification*:
-   * If the server accepts it, the server **MUST** return HTTP status code
+4. The body of the HTTP POST **MUST** be a single JSON-RPC _request_ or
+   _notification_. The client **MUST NOT** send JSON-RPC _responses_.
+5. If the body is a JSON-RPC _notification_:
+   - If the server accepts it, the server **MUST** return HTTP status code
      `202 Accepted` with no body.
-   * If the server cannot accept it, it **MUST** return an HTTP error status
+   - If the server cannot accept it, it **MUST** return an HTTP error status
      code (e.g., `400 Bad Request`). The HTTP response body **MAY** comprise
-     a JSON-RPC *error response* that has no `id`.
-6. If the body is a JSON-RPC *request*, the server **MUST** return either
+     a JSON-RPC _error response_ that has no `id`.
+6. If the body is a JSON-RPC _request_, the server **MUST** return either
    `Content-Type: application/json` (a single JSON object) or
    `Content-Type: text/event-stream` (an SSE response stream). The client
    **MUST** support both.
@@ -90,7 +89,7 @@ request to the MCP endpoint.
 > [!NOTE]
 >
 > This revision of the core protocol defines no client-to-server
-> *notifications* over Streamable HTTP. The only client-sent notification in
+> _notifications_ over Streamable HTTP. The only client-sent notification in
 > the core protocol, `notifications/cancelled`, is used only on the
 > [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio.md) transport; on
 > Streamable HTTP, closing the SSE response stream is itself the cancellation
@@ -104,12 +103,12 @@ request to the MCP endpoint.
 When the server returns an SSE response stream
 (`Content-Type: text/event-stream`):
 
-* The server **MAY** send JSON-RPC *notifications* — for example,
+- The server **MAY** send JSON-RPC _notifications_ — for example,
   [`notifications/progress`][notifications-progress]
   or [`notifications/message`][notifications-message] —
   before the final response. These notifications **MUST** relate to the
   originating client request.
-* The server **MUST NOT** send independent JSON-RPC *requests* on this stream.
+- The server **MUST NOT** send independent JSON-RPC _requests_ on this stream.
   Server-to-client interactions (sampling, elicitation, list-roots) are
   embedded as input requests inside an
   [`InputRequiredResult`][input-required-result] per
@@ -117,7 +116,7 @@ When the server returns an SSE response stream
   this or any other stream. This is a change from Streamable HTTP in protocol
   versions `2025-03-26` through `2025-11-25`, where servers could send such
   requests on SSE streams.
-* The final JSON-RPC *response* **SHOULD** terminate the stream.
+- The final JSON-RPC _response_ **SHOULD** terminate the stream.
 
 Long-lived notification streams are obtained by sending a
 [`subscriptions/listen`][subscriptions-listen]
@@ -150,15 +149,10 @@ real-time nature of SSE communication.
 Resumable SSE streams via `Last-Event-ID` are not supported.
 
 [notifications-progress]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/progress.md
-
 [notifications-message]: https://modelcontextprotocol.io/specification/2026-07-28/server/utilities/logging.md
-
 [input-required-result]: https://modelcontextprotocol.io/specification/2026-07-28/schema.md#inputrequiredresult
-
 [mrtr]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/mrtr.md
-
 [sep-2322]: https://modelcontextprotocol.io/seps/2322-MRTR.md
-
 [subscriptions-listen]: https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/subscriptions.md
 
 ## Message Flow
@@ -279,15 +273,14 @@ server that does not support such clients **MUST** reject a request without
 the header per [Server Validation](#server-validation).
 
 [unsupported-version]: https://modelcontextprotocol.io/specification/2026-07-28/schema.md#unsupportedprotocolversionerror
-
 [lifecycle-version]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning.md#protocol-version-negotiation
 
 ### Standard Request Headers
 
-| Header Name | Source Field | Required For |
-| - | - | - |
-| `Mcp-Method` | `method` | All requests |
-| `Mcp-Name` | `params.name` or `params.uri` | `tools/call`, `resources/read`, `prompts/get` requests |
+| Header Name  | Source Field                  | Required For                                           |
+| ------------ | ----------------------------- | ------------------------------------------------------ |
+| `Mcp-Method` | `method`                      | All requests                                           |
+| `Mcp-Name`   | `params.name` or `params.uri` | `tools/call`, `resources/read`, `prompts/get` requests |
 
 These headers are **REQUIRED** for compliance.
 
@@ -378,17 +371,17 @@ the header name `Mcp-Param-{name}`.
 
 **Constraints on `x-mcp-header` values**:
 
-* **MUST NOT** be empty
-* **MUST** match HTTP field-name token syntax (`1*tchar`, [RFC 9110 Section 5.1](https://datatracker.ietf.org/doc/html/rfc9110#section-5.1))
-* **MUST NOT** contain control characters, including carriage return (CR, `\r`)
+- **MUST NOT** be empty
+- **MUST** match HTTP field-name token syntax (`1*tchar`, [RFC 9110 Section 5.1](https://datatracker.ietf.org/doc/html/rfc9110#section-5.1))
+- **MUST NOT** contain control characters, including carriage return (CR, `\r`)
   or line feed (LF, `\n`)
-* **MUST** be case-insensitively unique among all `x-mcp-header` values in
+- **MUST** be case-insensitively unique among all `x-mcp-header` values in
   the `inputSchema`
-* **MUST** only be applied to parameters with primitive types (integer,
+- **MUST** only be applied to parameters with primitive types (integer,
   string, boolean). Parameters with type `number` are not permitted.
   Integer values **MUST** be within the safe range for JavaScript
   (−2<sup>53</sup>+1 to 2<sup>53</sup>−1)
-* **MUST** only be applied to properties that are *statically reachable*
+- **MUST** only be applied to properties that are _statically reachable_
   from the schema root: reachable via a chain consisting solely of
   `properties` keys. The chain **MUST NOT** pass through `items` (or any
   other array keyword), composition keywords (`oneOf`, `anyOf`, `allOf`,
@@ -476,9 +469,9 @@ headers to ensure safe transmission and prevent injection attacks.
 
 **Type conversion**: Convert the parameter value to its string representation:
 
-* `string`: Use the value as-is
-* `integer`: Convert to decimal string representation (e.g., `42`, `-7`)
-* `boolean`: Convert to lowercase `"true"` or `"false"`
+- `string`: Use the value as-is
+- `integer`: Convert to decimal string representation (e.g., `42`, `-7`)
+- `boolean`: Convert to lowercase `"true"` or `"false"`
 
 Per [RFC 9110][rfc9110-values],
 HTTP header field values must consist of visible ASCII characters
@@ -514,13 +507,13 @@ and ends with `?=`).
 
 **Encoding examples:**
 
-| Original Value | Reason | Encoded Header Value |
-| - | - | - |
-| `"us-west1"` | Plain ASCII | `Mcp-Param-Region: us-west1` |
-| `"Hello, 世界"` | Contains non-ASCII | `Mcp-Param-Greeting: =?base64?SGVsbG8sIOS4lueVjA==?=` |
-| `" padded "` | Leading/trailing spaces | `Mcp-Param-Text: =?base64?IHBhZGRlZCA=?=` |
-| `"line1\nline2"` | Contains newline | `Mcp-Param-Text: =?base64?bGluZTEKbGluZTI=?=` |
-| `"=?base64?literal?="` | Matches sentinel pattern | `Mcp-Param-Val: =?base64?PT9iYXNlNjQ/bGl0ZXJhbD89?=` |
+| Original Value         | Reason                   | Encoded Header Value                                  |
+| ---------------------- | ------------------------ | ----------------------------------------------------- |
+| `"us-west1"`           | Plain ASCII              | `Mcp-Param-Region: us-west1`                          |
+| `"Hello, 世界"`        | Contains non-ASCII       | `Mcp-Param-Greeting: =?base64?SGVsbG8sIOS4lueVjA==?=` |
+| `" padded "`           | Leading/trailing spaces  | `Mcp-Param-Text: =?base64?IHBhZGRlZCA=?=`             |
+| `"line1\nline2"`       | Contains newline         | `Mcp-Param-Text: =?base64?bGluZTEKbGluZTI=?=`         |
+| `"=?base64?literal?="` | Matches sentinel pattern | `Mcp-Param-Val: =?base64?PT9iYXNlNjQ/bGl0ZXJhbD89?=`  |
 
 [rfc9110-values]: https://datatracker.ietf.org/doc/html/rfc9110#name-field-values
 
@@ -563,12 +556,12 @@ values in the request body. Servers **MUST** reject requests with a
 `400 Bad Request` HTTP status and JSON-RPC error code `-32020`
 (`HeaderMismatch`) if any validation fails.
 
-| Scenario | Client Behavior | Server Behavior |
-| - | - | - |
-| Parameter value provided | Client MUST include the header | Server MUST validate header matches body |
-| Parameter value is `null` | Client MUST omit the header | Server MUST NOT expect the header |
-| Parameter not in arguments | Client MUST omit the header | Server MUST NOT expect the header |
-| Client omits header but value is in body | Non-conforming client | Server MUST reject the request |
+| Scenario                                 | Client Behavior                | Server Behavior                          |
+| ---------------------------------------- | ------------------------------ | ---------------------------------------- |
+| Parameter value provided                 | Client MUST include the header | Server MUST validate header matches body |
+| Parameter value is `null`                | Client MUST omit the header    | Server MUST NOT expect the header        |
+| Parameter not in arguments               | Client MUST omit the header    | Server MUST NOT expect the header        |
+| Client omits header but value is in body | Non-conforming client          | Server MUST reject the request           |
 
 [http-semantics]: https://www.rfc-editor.org/rfc/rfc9110.html#name-field-names
 
@@ -577,7 +570,7 @@ values in the request body. Servers **MUST** reject requests with a
 Header names (called "field names" in
 [RFC 9110][rfc9110-names])
 are case-insensitive. Clients and servers **MUST** use case-insensitive
-comparisons for header names. Header *values* (such as method names) are
+comparisons for header names. Header _values_ (such as method names) are
 case-sensitive.
 
 [rfc9110-names]: https://datatracker.ietf.org/doc/html/rfc9110#name-field-names
@@ -601,8 +594,8 @@ When rejecting a request due to header validation failure, servers **MUST**
 return HTTP status `400 Bad Request` and **MUST** include a JSON-RPC error
 response using the following error code:
 
-| Code | Name | Description |
-| - | - | - |
+| Code     | Name                                                                                                    | Description                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `-32020` | [`HeaderMismatch`](https://modelcontextprotocol.io/specification/2026-07-28/schema#headermismatcherror) | The HTTP headers do not match the corresponding values in the request body, or required headers are missing/malformed. |
 
 This error code is allocated from the sub-range the MCP specification
@@ -624,13 +617,13 @@ reserves for protocol-defined errors. See
 
 Validation failure conditions include:
 
-* A required standard header (`MCP-Protocol-Version`, `Mcp-Method`,
+- A required standard header (`MCP-Protocol-Version`, `Mcp-Method`,
   `Mcp-Name`) is missing.
-* A header value does not match the corresponding request body value.
+- A header value does not match the corresponding request body value.
   For headers that permit the Base64 sentinel encoding (`Mcp-Name` and
   `Mcp-Param-{Name}`), servers **MUST** decode encoded values (see
   [Value Encoding](#value-encoding)) before comparing them to the body value.
-* A header value contains invalid characters.
+- A header value contains invalid characters.
 
 > [!NOTE]
 >
@@ -656,10 +649,10 @@ falling back: modern servers also use `400` for
 [`UnsupportedProtocolVersionError`][unsupported-version],
 `MissingRequiredClientCapabilityError`, and header-validation failures.
 
-* If the body contains a recognized modern JSON-RPC error, the server speaks
+- If the body contains a recognized modern JSON-RPC error, the server speaks
   a modern version of MCP — retry using the advertised `supported` versions
   or correct the request, rather than falling back.
-* If the body is empty or is not a recognized modern JSON-RPC error, fall
+- If the body is empty or is not a recognized modern JSON-RPC error, fall
   back to `initialize` and continue with the legacy version for subsequent
   requests.
 
@@ -672,18 +665,18 @@ Protocol versions `2025-03-26` through [`2025-11-25`](https://modelcontextprotoc
 also used the Streamable HTTP transport, but in a different shape: servers could assign a session via
 the `Mcp-Session-Id` header (terminated with HTTP DELETE), clients could open
 a standalone SSE stream with HTTP GET to receive server-initiated messages,
-servers could send JSON-RPC *requests* on SSE streams, and streams were
+servers could send JSON-RPC _requests_ on SSE streams, and streams were
 resumable via `Last-Event-ID`. None of these mechanisms are part of this
 revision.
 
 A server that supports only this revision and receives such traffic from an
 older client **SHOULD** respond as follows:
 
-* HTTP GET or DELETE to the MCP endpoint: respond with
+- HTTP GET or DELETE to the MCP endpoint: respond with
   `405 Method Not Allowed`.
-* An `Mcp-Session-Id` header on a request: ignore it, and do not mint or echo
+- An `Mcp-Session-Id` header on a request: ignore it, and do not mint or echo
   session IDs.
-* A `Last-Event-ID` header: ignore it; streams are not resumable.
+- A `Last-Event-ID` header: ignore it; streams are not resumable.
 
 Servers and clients that need to interoperate with counterparts speaking
 those protocol versions implement the behavior described in the corresponding
@@ -712,9 +705,9 @@ protocol version 2024-11-05) as follows:
 
 **Servers** wanting to support older clients should:
 
-* Continue to host both the SSE and POST endpoints of the old transport,
+- Continue to host both the SSE and POST endpoints of the old transport,
   alongside the new "MCP endpoint" defined for the Streamable HTTP transport.
-  * It is also possible to combine the old POST endpoint and the new MCP
+  - It is also possible to combine the old POST endpoint and the new MCP
     endpoint, but this may introduce unneeded complexity.
 
 **Clients** wanting to support older servers should:
@@ -723,15 +716,15 @@ protocol version 2024-11-05) as follows:
    using the old transport or the new transport.
 2. Attempt to POST a request to the server URL, with an `Accept` header as
    defined above:
-   * If it succeeds, the client can assume this is a server supporting the
+   - If it succeeds, the client can assume this is a server supporting the
      new Streamable HTTP transport.
-   * If it fails with HTTP status code `400 Bad Request`, `404 Not Found`,
+   - If it fails with HTTP status code `400 Bad Request`, `404 Not Found`,
      or `405 Method Not Allowed` **and** the response body is not a
      recognized modern JSON-RPC error (a modern server returns one for
      unsupported version, unknown method, or header-validation failure):
-     * Issue a GET request to the server URL, expecting that this will open
+     - Issue a GET request to the server URL, expecting that this will open
        an SSE stream and return an `endpoint` event as the first event.
-     * When the `endpoint` event arrives, the client can assume this is a
+     - When the `endpoint` event arrives, the client can assume this is a
        server running the old HTTP+SSE transport, and should use that
        transport for all subsequent communication.
 

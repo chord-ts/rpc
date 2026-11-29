@@ -52,18 +52,18 @@ facade       корневой index.ts: публичная поверхност�
 
 ## Что каждый слой импортирует
 
-| Слой | Импортирует | НЕ импортирует |
-|---|---|---|
-| **types** | ничего (чистые типы) | всё |
-| **core** | types | schemas-impl, format, generate, protocol, transport |
-| **schemas** | types, core (типы); вендор-листья → свою lib | protocol, transport, generate |
-| **format** | types | core-рантайм, protocol |
-| **generate** | types, core (`Core`, `core.schemas`), schemas (операции) | protocol, transport |
-| **tools** | generate (`mcpTools`), schemas (`flatToolSchema`/`packToolArgs`), core | protocol, transport |
-| **protocol** | core (gasket), generate (docs/discovery/tools), format, schemas; mcp → jsonrpc (профиль) | transport; пиры друг друга (кроме mcp → jsonrpc) |
-| **transport** | types (проекции HttpProtocol/MessageProtocol), format | protocol, core-рантайм напрямую, generate |
-| **client** | types, protocol (wire-формы), transport (fetch/ws) | server-рантайм core |
-| **facade** | core, tools, schemas (default), types | — (точка сборки) |
+| Слой          | Импортирует                                                                              | НЕ импортирует                                      |
+| ------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| **types**     | ничего (чистые типы)                                                                     | всё                                                 |
+| **core**      | types                                                                                    | schemas-impl, format, generate, protocol, transport |
+| **schemas**   | types, core (типы); вендор-листья → свою lib                                             | protocol, transport, generate                       |
+| **format**    | types                                                                                    | core-рантайм, protocol                              |
+| **generate**  | types, core (`Core`, `core.schemas`), schemas (операции)                                 | protocol, transport                                 |
+| **tools**     | generate (`mcpTools`), schemas (`flatToolSchema`/`packToolArgs`), core                   | protocol, transport                                 |
+| **protocol**  | core (gasket), generate (docs/discovery/tools), format, schemas; mcp → jsonrpc (профиль) | transport; пиры друг друга (кроме mcp → jsonrpc)    |
+| **transport** | types (проекции HttpProtocol/MessageProtocol), format                                    | protocol, core-рантайм напрямую, generate           |
+| **client**    | types, protocol (wire-формы), transport (fetch/ws)                                       | server-рантайм core                                 |
+| **facade**    | core, tools, schemas (default), types                                                    | — (точка сборки)                                    |
 
 ## Format и протоколы
 
@@ -71,12 +71,12 @@ facade       корневой index.ts: публичная поверхност�
 протокола**. Протокольный биндинг решает, ЧТО за значение он отдаёт кодеку — единица провода
 у протоколов разная:
 
-| Протокол | Единица провода | Что codec'ит Format | Выбор формата |
-|---|---|---|---|
-| JSON-RPC | конверт `RPCRequest`/`RPCResponse` | весь конверт | negotiable (json/msgpack/cbor) |
-| MCP | тот же JSON-RPC-конверт | конверт, как у JSON-RPC | фиксирован спекой = json |
-| REST | **HTTP-тело** (params/resp) | только тело; статус/headers/path — протокол+транспорт | negotiable по Content-Type/Accept |
-| capnweb | батч путей `{from, steps}` | структуру батча | json + спец. обработка |
+| Протокол | Единица провода                    | Что codec'ит Format                                   | Выбор формата                     |
+| -------- | ---------------------------------- | ----------------------------------------------------- | --------------------------------- |
+| JSON-RPC | конверт `RPCRequest`/`RPCResponse` | весь конверт                                          | negotiable (json/msgpack/cbor)    |
+| MCP      | тот же JSON-RPC-конверт            | конверт, как у JSON-RPC                               | фиксирован спекой = json          |
+| REST     | **HTTP-тело** (params/resp)        | только тело; статус/headers/path — протокол+транспорт | negotiable по Content-Type/Accept |
+| capnweb  | батч путей `{from, steps}`         | структуру батча                                       | json + спец. обработка            |
 
 - **REST**: нет RPC-конверта. HTTP-семантика (метод/path/query/статус/headers) — протокол+транспорт,
   не Format. Format codec'ит лишь payload. Один `msgpack` в JSON-RPC пакует конверт, в REST — голое тело.
@@ -173,6 +173,7 @@ http / самоадресуемый message / поток stream), а не кон
 композиция способностей — spread полей.
 
 **Семантика раннего извлечения (тело распарсено пользователем) — зафиксирована:**
+
 - значение на руках, HTTP-семантика не нужна → `protocol.message.handle(value)` — нативный шов,
   без dummy method/url (null = notification). Канонический пример — `examples/04-formats.ts`.
 - нужен HTTP-ответ, а тело в кастомном формате / уже распарсено платформой → адаптер с `opts.body`
@@ -180,7 +181,7 @@ http / самоадресуемый message / поток stream), а не кон
   адаптер сам берёт http-проекцию (статусы/headers). Без кастомного формата opts.body не нужен —
   адаптер декодирует штатно.
 - REST → всегда http-проекция (method+path — его адресация; message-проекции нет).
-Оси ортогональны: «кто декодирует» (адаптер×Format vs пользователь) не меняет модель взаимодействия.
+  Оси ортогональны: «кто декодирует» (адаптер×Format vs пользователь) не меняет модель взаимодействия.
 
 ## Матрица протоколов и адаптеров
 
@@ -190,15 +191,15 @@ http / самоадресуемый message / поток stream), а не кон
 
 ### Протоколы × проекции
 
-| Протокол | Где | http (`Binding`) | message (`MessageBinding`) | stream (`StreamBinding`) | Адресация |
-|---|---|---|---|---|---|
-| `rest` | src | ✓ нативная | — | — | транспортная: method+path+query |
-| `jsonrpc` | src | ✓ мост | ✓ нативная | — | самоадресуемая: `body.method` |
-| `mcp` | src | ✓ мост | ✓ нативная | — | самоадресуемая: `body.method` |
-| `capnweb` | src | ✓ мост | ✓ нативная (batch→batch) | — | самоадресуемая: путь в батче |
-| `events` | src | — | — | ✓ нативная | самоадресуемая подписка `{method,params}` |
-| `{...rpc, ...events}` | src (композиция) | ✓ | ✓ | ✓ | композиция способностей spread'ом |
-| `mcp` (2026-07-28) | спайк 06 | ✓ нативная | — | — | самоадресуемая: `body.method`; ответ — значение или поток в `body` |
+| Протокол              | Где              | http (`Binding`) | message (`MessageBinding`) | stream (`StreamBinding`) | Адресация                                                          |
+| --------------------- | ---------------- | ---------------- | -------------------------- | ------------------------ | ------------------------------------------------------------------ |
+| `rest`                | src              | ✓ нативная       | —                          | —                        | транспортная: method+path+query                                    |
+| `jsonrpc`             | src              | ✓ мост           | ✓ нативная                 | —                        | самоадресуемая: `body.method`                                      |
+| `mcp`                 | src              | ✓ мост           | ✓ нативная                 | —                        | самоадресуемая: `body.method`                                      |
+| `capnweb`             | src              | ✓ мост           | ✓ нативная (batch→batch)   | —                        | самоадресуемая: путь в батче                                       |
+| `events`              | src              | —                | —                          | ✓ нативная               | самоадресуемая подписка `{method,params}`                          |
+| `{...rpc, ...events}` | src (композиция) | ✓                | ✓                          | ✓                        | композиция способностей spread'ом                                  |
+| `mcp` (2026-07-28)    | спайк 06         | ✓ нативная       | —                          | —                        | самоадресуемая: `body.method`; ответ — значение или поток в `body` |
 
 - capnweb: проекции живут на `ServerSession` (`resolve/release/dispose` сохранены).
 - stream-модель в src (2026-11-18): глагол `core.stream` + `StreamBinding/StreamProtocol` +
@@ -213,14 +214,14 @@ http / самоадресуемый message / поток stream), а не кон
 
 ### Адаптеры × требуемая проекция
 
-| Адаптер | Где | Требует | Подружится с |
-|---|---|---|---|
-| `fromSvelteKit` | src | `{ http }` | rest, jsonrpc, mcp, capnweb, hybrid |
-| `fromExpress` | src | `{ http }` | rest, jsonrpc, mcp, capnweb, hybrid |
-| `fromWs` | src | `{ message }` | jsonrpc, mcp, capnweb, hybrid; **rest — ошибка типов** |
-| `fromWsStream` | src | `{ stream }` | events, hybrid; jsonrpc/rest — ошибка типов |
+| Адаптер                        | Где      | Требует                                     | Подружится с                                                                                          |
+| ------------------------------ | -------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `fromSvelteKit`                | src      | `{ http }`                                  | rest, jsonrpc, mcp, capnweb, hybrid                                                                   |
+| `fromExpress`                  | src      | `{ http }`                                  | rest, jsonrpc, mcp, capnweb, hybrid                                                                   |
+| `fromWs`                       | src      | `{ message }`                               | jsonrpc, mcp, capnweb, hybrid; **rest — ошибка типов**                                                |
+| `fromWsStream`                 | src      | `{ stream }`                                | events, hybrid; jsonrpc/rest — ошибка типов                                                           |
 | `fromSvelteKit` (спайк-версия) | спайк 06 | `{ http }` + `headers?`/`signal?` в запросе | mcp 2026-07-28: каррирование, SSE-фрейминг потокового `body`, keep-alive, отмена без ожидания cleanup |
-| `fromNode` / generic SSE | план | `{ http }` / `{ stream }` | по мере реализации |
+| `fromNode` / generic SSE       | план     | `{ http }` / `{ stream }`                   | по мере реализации                                                                                    |
 
 Кастомный транспорт берёт проекцию напрямую (`rpc.message.handle(value)`, `cap.stream.handle(...)`) —
 адаптеры и мост не обязательны. Format — отдельная ручка каждого адаптера (default json); матрицы
@@ -237,14 +238,14 @@ http / самоадресуемый message / поток stream), а не кон
 ```jsonc
 // package.json exports — целевое состояние (корень . = v2)
 {
-  ".":                  "./dist/index.js",           // v2 фасад: fn/get/post/compose, биндинги,
-                                                     // транспорты, generate, agentTools, defaultSchemas
-  "./v1":               "./dist/v1/index.js",        // deprecated v1 facade
-  "./schemas/zod":      "./dist/schemas/zod.js",     // ZodAdapter      (peer: zod)
-  "./schemas/valibot":  "./dist/schemas/valibot.js",
-  "./schemas/yup":      "./dist/schemas/yup.js",     // shim + адаптер
-  "./client":           "./dist/client/index.js",    // стабильная точка (как в v1)
-  "./core":             "./dist/core/index.js"       // минимальное ядро для embedding (опц.)
+  ".": "./dist/index.js", // v2 фасад: fn/get/post/compose, биндинги,
+  // транспорты, generate, agentTools, defaultSchemas
+  "./v1": "./dist/v1/index.js", // deprecated v1 facade
+  "./schemas/zod": "./dist/schemas/zod.js", // ZodAdapter      (peer: zod)
+  "./schemas/valibot": "./dist/schemas/valibot.js",
+  "./schemas/yup": "./dist/schemas/yup.js", // shim + адаптер
+  "./client": "./dist/client/index.js", // стабильная точка (как в v1)
+  "./core": "./dist/core/index.js" // минимальное ядро для embedding (опц.)
 }
 ```
 
@@ -272,19 +273,19 @@ Superseded-спайки удалены (перенесены в src). Приме
 общие классы `shared.ts`, индекс `README.md`): 01–05/07/09–10 на механиках src, 06/08/11 — спайки
 (MCP 2026-07-28 / capnweb-клиент / group-stream) в `examples/helpers/`.
 
-| Модуль (корень src/) | Содержимое |
-|---|---|
-| `types.ts` | сквозные контракты: AnySchema/InferOutput, SchemaAdapter, RestMeta, шов (Binding/TransportRequest/Response, MessageBinding, StreamBinding) + проекции HttpProtocol/MessageProtocol/StreamProtocol — только то, что нужно несмежным слоям |
-| `core/` | fn/stream, compose → Core (call/notify/stream/endpoints), registry, dispatch/invoke, paramNames; `types.ts` — CoreError, Middleware, Contract/Fn/StreamContract/StreamFn/StreamOpts, DI, Core/ComposeOptions/Endpoint, Client-проекция |
-| `schemas/` | defaultSchemas, flatToolSchema, packToolArgs; лист `schemas/zod` (ZodAdapter) |
-| `format/` | json (текстовый кодек); `types.ts` — Format |
-| `generate/` | openapi, openrpc, mcpTools, asyncapi |
-| `tools/` | agentTools (отдельно от ядра); `types.ts` — AgentTool |
-| `protocol/` | `jsonrpc/` — семейство с публичным index.ts: jsonrpc (провод + ErrorCode/RpcError/toError/toWire) + mcp (профиль) + `types.ts` (RPC-wire, ErrorObject); rest (сахар get/post/http + RestContract), capnweb, events (stream); `message.ts` — мост messageToHttp. Фабрики отдают проекции: rest → { http }, jsonrpc/mcp/capnweb → { message, http }, events → { stream } |
-| `transport/` | fromSvelteKit, fromExpress ({ http }), fromWs + Socket ({ message }), fromWsStream ({ stream }); format-ручка |
-| `index.ts` | фасад — реэкспорт слоёв |
-| **ещё нет:** `client/` | capnweb connect/RpcPromise (спайк 08), typed jsonrpc/rest клиент |
-| **ещё нет:** stream-довески | backpressure, мультиплексирование подписок по id, middleware вокруг stream, generic SSE-адаптер |
+| Модуль (корень src/)        | Содержимое                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `types.ts`                  | сквозные контракты: AnySchema/InferOutput, SchemaAdapter, RestMeta, шов (Binding/TransportRequest/Response, MessageBinding, StreamBinding) + проекции HttpProtocol/MessageProtocol/StreamProtocol — только то, что нужно несмежным слоям                                                                                                                               |
+| `core/`                     | fn/stream, compose → Core (call/notify/stream/endpoints), registry, dispatch/invoke, paramNames; `types.ts` — CoreError, Middleware, Contract/Fn/StreamContract/StreamFn/StreamOpts, DI, Core/ComposeOptions/Endpoint, Client-проекция                                                                                                                                 |
+| `schemas/`                  | defaultSchemas, flatToolSchema, packToolArgs; лист `schemas/zod` (ZodAdapter)                                                                                                                                                                                                                                                                                          |
+| `format/`                   | json (текстовый кодек); `types.ts` — Format                                                                                                                                                                                                                                                                                                                            |
+| `generate/`                 | openapi, openrpc, mcpTools, asyncapi                                                                                                                                                                                                                                                                                                                                   |
+| `tools/`                    | agentTools (отдельно от ядра); `types.ts` — AgentTool                                                                                                                                                                                                                                                                                                                  |
+| `protocol/`                 | `jsonrpc/` — семейство с публичным index.ts: jsonrpc (провод + ErrorCode/RpcError/toError/toWire) + mcp (профиль) + `types.ts` (RPC-wire, ErrorObject); rest (сахар get/post/http + RestContract), capnweb, events (stream); `message.ts` — мост messageToHttp. Фабрики отдают проекции: rest → { http }, jsonrpc/mcp/capnweb → { message, http }, events → { stream } |
+| `transport/`                | fromSvelteKit, fromExpress ({ http }), fromWs + Socket ({ message }), fromWsStream ({ stream }); format-ручка                                                                                                                                                                                                                                                          |
+| `index.ts`                  | фасад — реэкспорт слоёв                                                                                                                                                                                                                                                                                                                                                |
+| **ещё нет:** `client/`      | capnweb connect/RpcPromise (спайк 08), typed jsonrpc/rest клиент                                                                                                                                                                                                                                                                                                       |
+| **ещё нет:** stream-довески | backpressure, мультиплексирование подписок по id, middleware вокруг stream, generic SSE-адаптер                                                                                                                                                                                                                                                                        |
 
 ## Инварианты (чем проверяем)
 

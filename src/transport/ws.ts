@@ -18,7 +18,7 @@ export interface Socket {
 export function fromWs(
   binding: MessageProtocol & { format?: Format<any> },
   socket: Socket,
-  opts: { format?: Format<any>; ctx?: unknown } = {},
+  opts: { format?: Format<any>; ctx?: unknown } = {}
 ): void {
   const format = opts.format ?? binding.format ?? json;
   socket.onMessage(async (data) => {
@@ -26,14 +26,22 @@ export function fromWs(
     try {
       value = format.decode(data); // фрейм → значение
     } catch {
-      socket.send(format.encode({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }));
+      socket.send(
+        format.encode({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } })
+      );
       return;
     }
     try {
       const reply = await binding.message.handle(value, opts.ctx); // per-connection ctx → DI/middleware
       if (reply != null) socket.send(format.encode(reply)); // значение → фрейм; null → не слать
     } catch {
-      socket.send(format.encode({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'Internal error' } }));
+      socket.send(
+        format.encode({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32603, message: 'Internal error' }
+        })
+      );
     }
   });
 }
@@ -44,7 +52,7 @@ export function fromWs(
 export function fromWsStream(
   binding: StreamProtocol & { format?: Format<any> },
   socket: Socket,
-  opts: { format?: Format<any>; ctx?: unknown } = {},
+  opts: { format?: Format<any>; ctx?: unknown } = {}
 ): void {
   const format = opts.format ?? binding.format ?? json;
   interface Sub {
@@ -110,7 +118,10 @@ export function fromWsStream(
     } catch (e) {
       // CoreError messages are intentional (validation); unexpected errors → generic, no leak.
       // Cancel/close is deliberate — no error frame for the aborted stream.
-      if (!closed && !sub.cancelled) socket.send(format.encode({ error: e instanceof CoreError ? e.message : 'Internal error' }));
+      if (!closed && !sub.cancelled)
+        socket.send(
+          format.encode({ error: e instanceof CoreError ? e.message : 'Internal error' })
+        );
     } finally {
       if (active === sub) active = undefined;
     }

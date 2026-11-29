@@ -25,7 +25,7 @@ const CLIENT_INFO = { name: 'demo-client', version: '1.0.0' };
 
 export function mcpDemoClient(
   handle: (event: { request: Request; locals?: unknown }) => Promise<Response>,
-  opts: { version?: string } = {},
+  opts: { version?: string } = {}
 ) {
   const version = opts.version ?? MCP_VERSION;
 
@@ -33,21 +33,29 @@ export function mcpDemoClient(
     'io.modelcontextprotocol/protocolVersion': version,
     'io.modelcontextprotocol/clientInfo': CLIENT_INFO,
     'io.modelcontextprotocol/clientCapabilities': {},
-    ...over,
+    ...over
   });
 
   function raw(body: unknown, headers: Record<string, string> = {}): Promise<Response> {
     return handle({
       request: new Request('http://localhost/mcp', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
-        body: JSON.stringify(body),
-      }),
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          ...headers
+        },
+        body: JSON.stringify(body)
+      })
     });
   }
 
   /** Конформный POST: клиент обязан зеркалировать method/name/версию в заголовки. */
-  function post(method: string, params: Record<string, unknown> = {}, o: DemoRequestOptions = {}): Promise<Response> {
+  function post(
+    method: string,
+    params: Record<string, unknown> = {},
+    o: DemoRequestOptions = {}
+  ): Promise<Response> {
     const id = o.id === undefined ? 1 : o.id;
     const v = o.version ?? version;
     const name = params.name ?? params.uri;
@@ -56,14 +64,16 @@ export function mcpDemoClient(
         jsonrpc: '2.0',
         ...(id === null ? {} : { id }),
         method,
-        params: o.noMeta ? params : { ...params, _meta: meta({ ...o.meta, 'io.modelcontextprotocol/protocolVersion': v }) },
+        params: o.noMeta
+          ? params
+          : { ...params, _meta: meta({ ...o.meta, 'io.modelcontextprotocol/protocolVersion': v }) }
       },
       {
         'mcp-protocol-version': v,
         'mcp-method': method,
         ...(name !== undefined ? { 'mcp-name': String(name) } : {}),
-        ...o.headers,
-      },
+        ...o.headers
+      }
     );
   }
 
@@ -108,5 +118,13 @@ export function mcpDemoClient(
   const method = (m: string, headers: Record<string, string> = {}) =>
     handle({ request: new Request('http://localhost/mcp', { method: m, headers }) });
 
-  return { post, json, raw, frames, all, get: (h?: Record<string, string>) => method('GET', h), del: () => method('DELETE') };
+  return {
+    post,
+    json,
+    raw,
+    frames,
+    all,
+    get: (h?: Record<string, string>) => method('GET', h),
+    del: () => method('DELETE')
+  };
 }

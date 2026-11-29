@@ -10,17 +10,17 @@ class Catalog {
   static $getItem = get('/items/{item_id}', {
     query: z.object({ q: z.string().optional() }),
     resp: { 200: z.object({ id: z.string(), name: z.string() }) },
-    desc: 'Получить предмет',
+    desc: 'Получить предмет'
   });
   getItem: typeof Catalog.$getItem.fn = async ({ item_id, q }) => ({
     id: item_id,
-    name: `item ${item_id}${q ? ` (${q})` : ''}`,
+    name: `item ${item_id}${q ? ` (${q})` : ''}`
   });
 
   static $createItem = post('/items', {
     body: z.object({ name: z.string() }),
     resp: { 201: z.object({ id: z.string(), name: z.string() }) },
-    status: 201,
+    status: 201
   });
   createItem: typeof Catalog.$createItem.fn = async ({ name }) => ({ id: 'new', name });
 }
@@ -39,7 +39,7 @@ const composer = compose({ Catalog, Math }, { inject: {}, schemas: new ZodAdapte
 const req = (method: string, path: string, body?: unknown): TransportRequest => ({
   method,
   url: `http://localhost${path}`,
-  body,
+  body
 });
 const rpcBody = (method: string, params: unknown, id?: number) =>
   req('POST', '/rpc', { jsonrpc: '2.0', method, params, id });
@@ -97,4 +97,3 @@ test('jsonrpc: batch из одних notification → null / 204 (спека: п
   const res = await rpc.http.handle(req('POST', '/rpc', notifications));
   expect(res.status).toBe(204);
 });
-

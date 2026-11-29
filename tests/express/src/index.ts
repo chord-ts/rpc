@@ -1,10 +1,9 @@
-import express from 'express'
+import express from 'express';
 
 import { Composer, rpc, depends, type Composed, buildResponse } from '@chord-ts/rpc';
-import {expressMiddleware} from '@chord-ts/rpc/middlewares';
+import { expressMiddleware } from '@chord-ts/rpc/middlewares';
 
-import type { ITestRPC, ITestRPC2, Wrapped} from './types'
-
+import type { ITestRPC, ITestRPC2, Wrapped } from './types';
 
 interface Context {
   sb: unknown;
@@ -18,7 +17,7 @@ class TestRPC implements ITestRPC {
   dbReq(param: number): string {
     // console.log('!ctx injected ', this.rpc2);
     // console.log('ctx injected ', this.ctx);
-    throw Error('Произошла ошибка!')
+    throw Error('Произошла ошибка!');
     return `Hello from TestRPC, ${param}`;
   }
   @rpc()
@@ -27,17 +26,15 @@ class TestRPC implements ITestRPC {
   }
 }
 
-
 function testMode() {
   return async function h(event, ctx, next) {
-    console.log(event.raw)
-    return buildResponse({request: event.raw, result: 'hello!!!!'})
-  }
+    console.log(event.raw);
+    return buildResponse({ request: event.raw, result: 'hello!!!!' });
+  };
 }
 
 class TestRPC2 implements ITestRPC2 {
-
-  @rpc({ use: [testMode()]})
+  @rpc({ use: [testMode()] })
   dbReq(param: number): string {
     return `Hello from TestRPC2, ${param}!`;
   }
@@ -57,19 +54,18 @@ export const composer = new Composer(
 
 composer.use(expressMiddleware());
 
-const app = express()
+const app = express();
 app.use(express.json());
 
 app.post('/', async (req, res) => {
   res.send(await composer.exec(req));
-})
+});
 
-app.get('/', async (req, res) => {  
+app.get('/', async (req, res) => {
   res.send(await composer.getSchema());
-})
+});
 
-
-const port = 3000
+const port = 3000;
 app.listen(port, () => {
   console.log(`[server]: Server is running at http://localhost:${port}`);
 });

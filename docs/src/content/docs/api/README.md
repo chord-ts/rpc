@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "@chord-ts/rpc"
+title: '@chord-ts/rpc'
 ---
 
 ## Modules

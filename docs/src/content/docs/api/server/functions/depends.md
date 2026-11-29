@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "depends"
+title: 'depends'
 ---
 
 > **depends**(): (`target`, `key`) => `void`
@@ -25,7 +25,6 @@ The function `depends()` returns another function.
 > ### Returns
 >
 > `void`
->
 
 ## Source
 

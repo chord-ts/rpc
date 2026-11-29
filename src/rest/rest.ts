@@ -3,7 +3,14 @@
 // Format codecs only the HTTP body; status/headers/path are protocol+transport, not Format.
 
 import { fn } from '@/core';
-import { CoreError, STATUS_ERROR, type Core, type MaybeArray, type Middleware, type ServiceMap } from '@/core/types';
+import {
+  CoreError,
+  STATUS_ERROR,
+  type Core,
+  type MaybeArray,
+  type Middleware,
+  type ServiceMap
+} from '@/core/types';
 import type { AnySchema, Binding, HttpProtocol, RestMeta, ServiceTag } from '@/types';
 import type { Format, FormatTag, WireFn, JsonWire } from '@/format/types';
 import { json } from '@/format';
@@ -17,7 +24,7 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
-    public data?: unknown,
+    public data?: unknown
   ) {
     super(message);
     this.name = 'HttpError';
@@ -44,7 +51,9 @@ export interface RestContract {
 }
 
 // Path param names inferred from the template string literal.
-type PathKeys<S extends string> = S extends `${string}{${infer P}}${infer R}` ? P | PathKeys<R> : never;
+type PathKeys<S extends string> = S extends `${string}{${infer P}}${infer R}`
+  ? P | PathKeys<R>
+  : never;
 type AutoPath<S extends string> = { [K in PathKeys<S>]: string };
 
 type PartOut<S> = S extends AnySchema<infer O> ? O : unknown;
@@ -58,13 +67,16 @@ type RestIn<C extends RestContract, P extends string> = (C['path'] extends AnySc
   (C['body'] extends AnySchema<any> ? BodyPart<PartOut<C['body']>> : unknown);
 
 type SuccessStatus<C extends RestContract> = C['status'] extends number ? C['status'] : 200;
-type RespOut<C extends RestContract> = C['resp'] extends Record<number, AnySchema<any>>
-  ? SuccessStatus<C> extends keyof C['resp']
-    ? PartOut<C['resp'][SuccessStatus<C>]>
-    : unknown
-  : unknown;
+type RespOut<C extends RestContract> =
+  C['resp'] extends Record<number, AnySchema<any>>
+    ? SuccessStatus<C> extends keyof C['resp']
+      ? PartOut<C['resp'][SuccessStatus<C>]>
+      : unknown
+    : unknown;
 
-type RestHandler<C extends RestContract, P extends string> = (input: RestIn<C, P>) => Promise<RespOut<C>>;
+type RestHandler<C extends RestContract, P extends string> = (
+  input: RestIn<C, P>
+) => Promise<RespOut<C>>;
 type RestFn<C extends RestContract, P extends string> = C & {
   in: AnySchema<RestIn<C, P>>;
   out?: AnySchema<RespOut<C>>;
@@ -84,7 +96,7 @@ function mergeSafe(target: Record<string, unknown>, src: unknown): void {
       value: (src as Record<string, unknown>)[key],
       enumerable: true,
       configurable: true,
-      writable: true,
+      writable: true
     });
   }
 }
@@ -100,7 +112,7 @@ function composite(c: RestContract, endpoint: string): AnySchema<any> {
   const parts: [string, AnySchema<any> | undefined][] = [
     ['body', c.body],
     ['query', c.query],
-    ['path', c.path],
+    ['path', c.path]
   ];
   const pathNames = [...endpoint.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
   return {
@@ -132,40 +144,59 @@ function composite(c: RestContract, endpoint: string): AnySchema<any> {
             issues.push(...r.issues);
             continue;
           }
-          if (name === 'body' && (Array.isArray(r.value) || r.value === null || typeof r.value !== 'object')) {
+          if (
+            name === 'body' &&
+            (Array.isArray(r.value) || r.value === null || typeof r.value !== 'object')
+          ) {
             // Non-object body → the `body` slot (mirrors the RestIn type); object body merges flat.
-            if (queryKeys.has('body')) issues.push({ message: 'Field "body" is present in both body and query' });
+            if (queryKeys.has('body'))
+              issues.push({ message: 'Field "body" is present in both body and query' });
             bodyKeys.add('body');
             mergeSafe(merged, { body: r.value });
           } else {
             const keys = Object.keys(r.value as Record<string, unknown>);
             for (const k of keys) {
-              if (name === 'query' && bodyKeys.has(k)) issues.push({ message: `Field "${k}" is present in both body and query` });
-              if (name === 'body' && queryKeys.has(k)) issues.push({ message: `Field "${k}" is present in both body and query` });
+              if (name === 'query' && bodyKeys.has(k))
+                issues.push({ message: `Field "${k}" is present in both body and query` });
+              if (name === 'body' && queryKeys.has(k))
+                issues.push({ message: `Field "${k}" is present in both body and query` });
               (name === 'body' ? bodyKeys : name === 'query' ? queryKeys : null)?.add(k);
             }
             mergeSafe(merged, r.value);
           }
         }
         return issues.length > 0 ? { issues } : { value: merged };
-      },
-    },
+      }
+    }
   };
 }
 
 /** Generic REST declaration. Named http (not rest) to avoid clashing with the rest(composer) binding.
  * Flat `status` is hoisted into rest; the success-status schema from resp becomes `out`.
  * Callable, как core fn: `$method(handler)` типизирует обработчик из частей и возвращает его как есть. */
-export function http<P extends string, C extends RestContract>(meta: RestMeta & { endpoint: P }, c: C): RestFn<C, P> {
+export function http<P extends string, C extends RestContract>(
+  meta: RestMeta & { endpoint: P },
+  c: C
+): RestFn<C, P> {
   const rest = c.status !== undefined ? { ...meta, status: c.status } : meta;
   const out = c.resp?.[c.status ?? 200];
-  return fn({ ...c, in: composite(c, meta.endpoint), ...(out ? { out } : {}), rest }) as unknown as RestFn<C, P>;
+  return fn({
+    ...c,
+    in: composite(c, meta.endpoint),
+    ...(out ? { out } : {}),
+    rest
+  }) as unknown as RestFn<C, P>;
 }
-export const get = <P extends string, C extends RestContract>(endpoint: P, c: C) => http({ method: 'GET', endpoint }, c);
-export const post = <P extends string, C extends RestContract>(endpoint: P, c: C) => http({ method: 'POST', endpoint }, c);
-export const put = <P extends string, C extends RestContract>(endpoint: P, c: C) => http({ method: 'PUT', endpoint }, c);
-export const patch = <P extends string, C extends RestContract>(endpoint: P, c: C) => http({ method: 'PATCH', endpoint }, c);
-export const del = <P extends string, C extends RestContract>(endpoint: P, c: C) => http({ method: 'DELETE', endpoint }, c);
+export const get = <P extends string, C extends RestContract>(endpoint: P, c: C) =>
+  http({ method: 'GET', endpoint }, c);
+export const post = <P extends string, C extends RestContract>(endpoint: P, c: C) =>
+  http({ method: 'POST', endpoint }, c);
+export const put = <P extends string, C extends RestContract>(endpoint: P, c: C) =>
+  http({ method: 'PUT', endpoint }, c);
+export const patch = <P extends string, C extends RestContract>(endpoint: P, c: C) =>
+  http({ method: 'PATCH', endpoint }, c);
+export const del = <P extends string, C extends RestContract>(endpoint: P, c: C) =>
+  http({ method: 'DELETE', endpoint }, c);
 
 // --- binding ---
 
@@ -219,10 +250,15 @@ function matchSegment(tokens: SegToken[], s: string, out: Record<string, string>
   return pos === s.length;
 }
 
-function compilePath(template: string): { match: (pathname: string) => Record<string, string> | null; params: string[] } {
+function compilePath(template: string): {
+  match: (pathname: string) => Record<string, string> | null;
+  params: string[];
+} {
   // Adjacent placeholders ({a}{b}) are ambiguous (no literal to split on) — reject early.
   if (/\}\{/.test(template)) {
-    throw new Error(`[chord] REST endpoint "${template}": adjacent placeholders are ambiguous — separate them with a literal segment (e.g. {a}/{b})`);
+    throw new Error(
+      `[chord] REST endpoint "${template}": adjacent placeholders are ambiguous — separate them with a literal segment (e.g. {a}/{b})`
+    );
   }
   const params: string[] = [];
   const segments = template.split('/').map((seg) =>
@@ -236,7 +272,7 @@ function compilePath(template: string): { match: (pathname: string) => Record<st
           return { name: m[1] };
         }
         return { lit: p };
-      }),
+      })
   );
   return {
     params,
@@ -248,7 +284,7 @@ function compilePath(template: string): { match: (pathname: string) => Record<st
         if (!matchSegment(segments[i], parts[i], out)) return null;
       }
       return out;
-    },
+    }
   };
 }
 
@@ -263,7 +299,7 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
     /** Mount prefix stripped before routing (e.g. '/api' when mounted on api/[...path]).
      * Endpoints stay declared relative to the binding root. */
     basePath?: string;
-  },
+  }
 ): HttpProtocol & ServiceTag<S> & FormatTag<F> & { format: Format<any, F> } {
   const format = (opts?.format ?? json) as Format<any, F>;
   const basePath = opts?.basePath ? `/${opts.basePath.replace(/^\/+|\/+$/g, '')}` : '';
@@ -278,7 +314,9 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
     const arrayQuery = new Set<string>();
     if (e.contract?.query) {
       try {
-        const qj = schemas.jsonSchema(e.contract.query as AnySchema, 'input') as { properties?: Record<string, { type?: string }> };
+        const qj = schemas.jsonSchema(e.contract.query as AnySchema, 'input') as {
+          properties?: Record<string, { type?: string }>;
+        };
         for (const [name, prop] of Object.entries(qj?.properties ?? {})) {
           if (prop?.type === 'array') arrayQuery.add(name);
         }
@@ -286,12 +324,22 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
         // no converter → fall back to repeated-key heuristic
       }
     }
-    routes.push({ ...meta, service: e.service, handler: e.method, match, pathParams: params, arrayQuery });
+    routes.push({
+      ...meta,
+      service: e.service,
+      handler: e.method,
+      match,
+      pathParams: params,
+      arrayQuery
+    });
   }
   // Specificity first: fewer path params, then more literal characters — '/items/new' wins over
   // '/items/{id}' regardless of registration order.
   const literalLen = (s: string) => s.replace(/\{[^}]+\}/g, '').length;
-  routes.sort((a, b) => a.pathParams.length - b.pathParams.length || literalLen(b.endpoint) - literalLen(a.endpoint));
+  routes.sort(
+    (a, b) =>
+      a.pathParams.length - b.pathParams.length || literalLen(b.endpoint) - literalLen(a.endpoint)
+  );
 
   // REST транспорт-адресуемый (method+path) — нативный контракт HTTP, проекция одна.
   const http: Binding = {
@@ -320,7 +368,9 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
         if (r.method !== verb) continue;
         route = r;
         try {
-          pathValues = Object.fromEntries(Object.entries(m).map(([n, v]) => [n, decodeURIComponent(v)]));
+          pathValues = Object.fromEntries(
+            Object.entries(m).map(([n, v]) => [n, decodeURIComponent(v)])
+          );
         } catch {
           decodeFailed = true; // malformed percent-encoding must not throw out of handle
         }
@@ -330,7 +380,11 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
       if (!route) {
         // path matched another verb → 405 (RFC 9110: Allow is required); no path at all → 404.
         return pathMatched
-          ? { status: 405, headers: { allow: [...allowed].join(', ') }, body: { detail: 'Method not allowed' } }
+          ? {
+              status: 405,
+              headers: { allow: [...allowed].join(', ') },
+              body: { detail: 'Method not allowed' }
+            }
           : { status: 404, body: { detail: 'Not found' } };
       }
 
@@ -352,7 +406,8 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
       } catch (e) {
         // REST мапит kind напрямую (без JSON-RPC-модели): invalid-params → 422 + issues, прочее → 500.
         if (e instanceof CoreError && e.kind === 'invalid-params') {
-          const body = e.data === undefined ? { detail: e.message } : { detail: e.message, issues: e.data };
+          const body =
+            e.data === undefined ? { detail: e.message } : { detail: e.message, issues: e.data };
           return { status: 422, body };
         }
         // Handler-declared HTTP status — trusted ONLY from branded errors (HttpError / RpcError).
@@ -360,16 +415,27 @@ export function rest<S extends ServiceMap, F extends WireFn = JsonWire>(
         // body (matches a resp-map schema for that status); otherwise { detail: message }.
         const branded = (e as Record<symbol, unknown> | null)?.[STATUS_ERROR] === true;
         const status = (e as { status?: unknown } | null)?.status;
-        if (branded && typeof status === 'number' && Number.isInteger(status) && status >= 400 && status <= 599) {
+        if (
+          branded &&
+          typeof status === 'number' &&
+          Number.isInteger(status) &&
+          status >= 400 &&
+          status <= 599
+        ) {
           const data = (e as { data?: unknown }).data;
-          return { status, body: data !== undefined ? data : { detail: e instanceof Error ? e.message : 'Error' } };
+          return {
+            status,
+            body: data !== undefined ? data : { detail: e instanceof Error ? e.message : 'Error' }
+          };
         }
         // CoreError messages are intentional (validation); unexpected handler errors → generic,
         // so internal detail (connection strings, stacks) never leaks to the client.
         const detail = e instanceof CoreError ? e.message : 'Internal error';
         return { status: 500, body: { detail } };
       }
-    },
+    }
   };
-  return { http, format } as HttpProtocol & ServiceTag<S> & FormatTag<F> & { format: Format<any, F> };
+  return { http, format } as HttpProtocol &
+    ServiceTag<S> &
+    FormatTag<F> & { format: Format<any, F> };
 }

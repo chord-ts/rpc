@@ -1,7 +1,16 @@
 import { expect, test } from 'vitest';
 import { z } from 'zod';
 import { compose, type AnySchema } from '../index';
-import { defaultSchemas, resolveSchemas, flatToolSchema, flatToolJson, packToolArgs, wrapScalar, flatObject, stringSchema } from '@/schemas';
+import {
+  defaultSchemas,
+  resolveSchemas,
+  flatToolSchema,
+  flatToolJson,
+  packToolArgs,
+  wrapScalar,
+  flatObject,
+  stringSchema
+} from '@/schemas';
 import { ZodAdapter } from './zod';
 
 const adapter = new ZodAdapter();
@@ -35,7 +44,7 @@ test('flatToolSchema: единый метод несёт jsonSchema Converter (M
   expect(conv.output({ target: 'draft-2020-12' })).toMatchObject({
     type: 'object',
     properties: { value: { type: 'number' } },
-    required: ['value'],
+    required: ['value']
   });
   // object — identity, jsonSchema из вендорной схемы
   const objIn = z.object({ a: z.string() });
@@ -46,15 +55,21 @@ test('flatToolSchema: REST merges parts + auto-path from template (generic)', as
   const contract = {
     in: z.unknown(),
     rest: { endpoint: '/items/{item_id}' },
-    query: z.object({ q: z.string().optional() }),
+    query: z.object({ q: z.string().optional() })
   };
   const schema = flatToolSchema(contract, adapter);
-  expect(await schema['~standard'].validate({ item_id: '7', q: 'x' })).toEqual({ value: { item_id: '7', q: 'x' } });
+  expect(await schema['~standard'].validate({ item_id: '7', q: 'x' })).toEqual({
+    value: { item_id: '7', q: 'x' }
+  });
 });
 
 test('packToolArgs: REST → slices, fn scalar → unwrap, fn object → as-is', () => {
   const rest = { in: z.unknown(), rest: { endpoint: '/x' } };
-  expect(packToolArgs(rest, { a: 1 }, toJson)).toEqual({ path: { a: 1 }, query: { a: 1 }, body: { a: 1 } });
+  expect(packToolArgs(rest, { a: 1 }, toJson)).toEqual({
+    path: { a: 1 },
+    query: { a: 1 },
+    body: { a: 1 }
+  });
 
   const scalar = { in: z.number() };
   expect(packToolArgs(scalar, { value: 41 }, toJson)).toBe(41);
@@ -65,7 +80,7 @@ test('packToolArgs: REST → slices, fn scalar → unwrap, fn object → as-is',
 
 test('generic билдеры: flatObject merges stripping parts, wrapScalar, stringSchema', async () => {
   const flat = flatObject([z.object({ a: z.string() }), z.object({ b: z.number() })], {
-    id: stringSchema(),
+    id: stringSchema()
   });
   const r = await flat['~standard'].validate({ a: 'x', b: 2, id: '7', extra: true });
   expect(r).toEqual({ value: { a: 'x', b: 2, id: '7' } });
@@ -84,7 +99,10 @@ test('resolveSchemas: зарегистрированный адаптер + то
 
 test('C26: auto-path field named toString/constructor is advertised (own-key check, not `in`)', () => {
   const contract = { in: z.object({}), rest: { endpoint: '/x/{toString}/{constructor}' } };
-  const json = flatToolJson(contract, () => ({})) as { properties: Record<string, unknown>; required: string[] };
+  const json = flatToolJson(contract, () => ({})) as {
+    properties: Record<string, unknown>;
+    required: string[];
+  };
   expect(Object.keys(json.properties)).toEqual(['toString', 'constructor']);
   expect(json.required).toEqual(['toString', 'constructor']);
 });

@@ -22,68 +22,164 @@
   ],
   "exports": {
     ".": {
-      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./client": {
-      "import": { "types": "./dist/client/index.d.ts", "default": "./dist/client/index.js" },
-      "require": { "types": "./dist/client/index.d.cts", "default": "./dist/client/index.cjs" }
+      "import": {
+        "types": "./dist/client/index.d.ts",
+        "default": "./dist/client/index.js"
+      },
+      "require": {
+        "types": "./dist/client/index.d.cts",
+        "default": "./dist/client/index.cjs"
+      }
     },
     "./core": {
-      "import": { "types": "./dist/core/index.d.ts", "default": "./dist/core/index.js" },
-      "require": { "types": "./dist/core/index.d.cts", "default": "./dist/core/index.cjs" }
+      "import": {
+        "types": "./dist/core/index.d.ts",
+        "default": "./dist/core/index.js"
+      },
+      "require": {
+        "types": "./dist/core/index.d.cts",
+        "default": "./dist/core/index.cjs"
+      }
     },
     "./schemas/zod": {
-      "import": { "types": "./dist/schemas/zod.d.ts", "default": "./dist/schemas/zod.js" },
-      "require": { "types": "./dist/schemas/zod.d.cts", "default": "./dist/schemas/zod.cjs" }
+      "import": {
+        "types": "./dist/schemas/zod.d.ts",
+        "default": "./dist/schemas/zod.js"
+      },
+      "require": {
+        "types": "./dist/schemas/zod.d.cts",
+        "default": "./dist/schemas/zod.cjs"
+      }
     },
     "./mcp-handler": {
-      "import": { "types": "./dist/mcp-handler/index.d.ts", "default": "./dist/mcp-handler/index.js" },
-      "require": { "types": "./dist/mcp-handler/index.d.cts", "default": "./dist/mcp-handler/index.cjs" }
+      "import": {
+        "types": "./dist/mcp-handler/index.d.ts",
+        "default": "./dist/mcp-handler/index.js"
+      },
+      "require": {
+        "types": "./dist/mcp-handler/index.d.cts",
+        "default": "./dist/mcp-handler/index.cjs"
+      }
     },
     "./jsonrpc": {
-      "import": { "types": "./dist/jsonrpc.d.ts", "default": "./dist/jsonrpc.js" },
-      "require": { "types": "./dist/jsonrpc.d.cts", "default": "./dist/jsonrpc.cjs" }
+      "import": {
+        "types": "./dist/jsonrpc.d.ts",
+        "default": "./dist/jsonrpc.js"
+      },
+      "require": {
+        "types": "./dist/jsonrpc.d.cts",
+        "default": "./dist/jsonrpc.cjs"
+      }
     },
     "./rest": {
-      "import": { "types": "./dist/rest.d.ts", "default": "./dist/rest.js" },
-      "require": { "types": "./dist/rest.d.cts", "default": "./dist/rest.cjs" }
+      "import": {
+        "types": "./dist/rest.d.ts",
+        "default": "./dist/rest.js"
+      },
+      "require": {
+        "types": "./dist/rest.d.cts",
+        "default": "./dist/rest.cjs"
+      }
     },
     "./mcp": {
-      "import": { "types": "./dist/mcp.d.ts", "default": "./dist/mcp.js" },
-      "require": { "types": "./dist/mcp.d.cts", "default": "./dist/mcp.cjs" }
+      "import": {
+        "types": "./dist/mcp.d.ts",
+        "default": "./dist/mcp.js"
+      },
+      "require": {
+        "types": "./dist/mcp.d.cts",
+        "default": "./dist/mcp.cjs"
+      }
     },
     "./tools": {
-      "import": { "types": "./dist/tools.d.ts", "default": "./dist/tools.js" },
-      "require": { "types": "./dist/tools.d.cts", "default": "./dist/tools.cjs" }
+      "import": {
+        "types": "./dist/tools.d.ts",
+        "default": "./dist/tools.js"
+      },
+      "require": {
+        "types": "./dist/tools.d.cts",
+        "default": "./dist/tools.cjs"
+      }
     },
     "./events": {
-      "import": { "types": "./dist/events.d.ts", "default": "./dist/events.js" },
-      "require": { "types": "./dist/events.d.cts", "default": "./dist/events.cjs" }
+      "import": {
+        "types": "./dist/events.d.ts",
+        "default": "./dist/events.js"
+      },
+      "require": {
+        "types": "./dist/events.d.cts",
+        "default": "./dist/events.cjs"
+      }
     },
     "./transport/sveltekit": {
-      "import": { "types": "./dist/transport/sveltekit.d.ts", "default": "./dist/transport/sveltekit.js" },
-      "require": { "types": "./dist/transport/sveltekit.d.cts", "default": "./dist/transport/sveltekit.cjs" }
+      "import": {
+        "types": "./dist/transport/sveltekit.d.ts",
+        "default": "./dist/transport/sveltekit.js"
+      },
+      "require": {
+        "types": "./dist/transport/sveltekit.d.cts",
+        "default": "./dist/transport/sveltekit.cjs"
+      }
     },
     "./transport/express": {
-      "import": { "types": "./dist/transport/express.d.ts", "default": "./dist/transport/express.js" },
-      "require": { "types": "./dist/transport/express.d.cts", "default": "./dist/transport/express.cjs" }
+      "import": {
+        "types": "./dist/transport/express.d.ts",
+        "default": "./dist/transport/express.js"
+      },
+      "require": {
+        "types": "./dist/transport/express.d.cts",
+        "default": "./dist/transport/express.cjs"
+      }
     },
     "./middlewares": {
-      "import": { "types": "./dist/v1/middlewares/index.d.ts", "default": "./dist/v1/middlewares/index.js" },
-      "require": { "types": "./dist/v1/middlewares/index.d.cts", "default": "./dist/v1/middlewares/index.cjs" }
+      "import": {
+        "types": "./dist/v1/middlewares/index.d.ts",
+        "default": "./dist/v1/middlewares/index.js"
+      },
+      "require": {
+        "types": "./dist/v1/middlewares/index.d.cts",
+        "default": "./dist/v1/middlewares/index.cjs"
+      }
     },
     "./middlewares/*": {
-      "import": { "types": "./dist/v1/middlewares/*.d.ts", "default": "./dist/v1/middlewares/*.js" },
-      "require": { "types": "./dist/v1/middlewares/*.d.cts", "default": "./dist/v1/middlewares/*.cjs" }
+      "import": {
+        "types": "./dist/v1/middlewares/*.d.ts",
+        "default": "./dist/v1/middlewares/*.js"
+      },
+      "require": {
+        "types": "./dist/v1/middlewares/*.d.cts",
+        "default": "./dist/v1/middlewares/*.cjs"
+      }
     },
     "./validators": {
-      "import": { "types": "./dist/v1/validators/index.d.ts", "default": "./dist/v1/validators/index.js" },
-      "require": { "types": "./dist/v1/validators/index.d.cts", "default": "./dist/v1/validators/index.cjs" }
+      "import": {
+        "types": "./dist/v1/validators/index.d.ts",
+        "default": "./dist/v1/validators/index.js"
+      },
+      "require": {
+        "types": "./dist/v1/validators/index.d.cts",
+        "default": "./dist/v1/validators/index.cjs"
+      }
     },
     "./specs": {
-      "import": { "types": "./dist/v1/specs/index.d.ts", "default": "./dist/v1/specs/index.js" },
-      "require": { "types": "./dist/v1/specs/index.d.cts", "default": "./dist/v1/specs/index.cjs" }
+      "import": {
+        "types": "./dist/v1/specs/index.d.ts",
+        "default": "./dist/v1/specs/index.js"
+      },
+      "require": {
+        "types": "./dist/v1/specs/index.d.cts",
+        "default": "./dist/v1/specs/index.cjs"
+      }
     }
   },
   "types": "./dist/index.d.ts",
@@ -147,11 +243,20 @@
   "publishConfig": {
     "access": "public"
   },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs}": [
+      "oxlint --fix --no-error-on-unmatched-pattern",
+      "oxfmt --write --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,jsonc,md,yml,yaml,css,html}": "oxfmt --write --no-error-on-unmatched-pattern"
+  },
   "scripts": {
     "dev": "vitest",
-    "format": "prettier --write ./src/**/*.{js,json,html,ts}",
-    "lint": "eslint ./src",
-    "lint:fix": "eslint --fix ./src",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "prepare": "husky",
     "test": "vitest",
     "test:mcp": "vitest run src/mcp/tests",
     "test:mcp:report": "MCP_CONFORMANCE_REPORT=1 vitest run src/mcp/tests",
@@ -167,13 +272,13 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@open-rpc/meta-schema": "^1.14.6",
     "@types/node": "^24.19.2",
-    "@typescript-eslint/eslint-plugin": "^6.12.0",
     "@vitest/coverage-v8": "^1.6.0",
     "arktype": "^2.2.9",
-    "eslint": "^8.54.0",
-    "eslint-config-prettier": "^9.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
     "mcp-handler": "^2.4.0",
-    "prettier": "^3.1.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
     "terser": "^5.26.0",
     "tsdown": "^0.23.7",
     "tslib": "^2.6.2",

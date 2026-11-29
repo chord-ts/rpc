@@ -13,7 +13,9 @@ export function agentTools(core: Core<any>, opts: GenOptions = {}): AgentTool[] 
   // Bound call + 'input' side (same as flatToolSchema): a detached method loses `this` on class
   // adapters, and the output side misdescribes transform/default inputs when packing args.
   const toJson = (s: AnySchema) => schemas.jsonSchema(s, 'input');
-  const descriptors = mcpTools(core, opts).document.tools as Array<Omit<AgentTool, 'schema' | 'invoke' | 'func'>>;
+  const descriptors = mcpTools(core, opts).document.tools as Array<
+    Omit<AgentTool, 'schema' | 'invoke' | 'func'>
+  >;
   // Unary only: stream-эндпоинты не тулы (mcpTools их тоже исключает — индексы сходятся).
   const endpoints = core.endpoints().filter((e) => e.contract && !e.contract.event);
 
@@ -29,7 +31,7 @@ export function agentTools(core: Core<any>, opts: GenOptions = {}): AgentTool[] 
       schema: flatToolSchema(c, schemas),
       invoke,
       // JSON.stringify(undefined) === undefined — void/204 must still yield a string (Promise<string>).
-      func: async (args: unknown) => JSON.stringify(await invoke(args)) ?? '',
+      func: async (args: unknown) => JSON.stringify(await invoke(args)) ?? ''
     };
   });
 }

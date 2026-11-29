@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "toRPC"
+title: 'toRPC'
 ---
 
 > **toRPC**\<`T`\>(`instance`): `T`
@@ -25,7 +25,7 @@ that you want to expose as RPC methods.
 
 `T`
 
-The `toRPC` function returns the `instance` object that was passed as an argument. 
+The `toRPC` function returns the `instance` object that was passed as an argument.
 It should be used during Composer initialization
 
 ## Example
@@ -39,8 +39,8 @@ class MyService {
 
 const service = new MyService();
 const composer = Composer.init({
- MyService: toRPC(service)
-})
+  MyService: toRPC(service)
+});
 ```
 
 ## Source

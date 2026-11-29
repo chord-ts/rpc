@@ -12,9 +12,12 @@ export type Transport = <T, K extends JSONRPC.Parameters>(
 export type Format = {
   parse: (r: Response) => object;
   stringify: <T>(r: T) => string;
-}
+};
 
-export type ErrorCallback = <T>(e: Error, req: JSONRPC.Request<JSONRPC.Parameters>) => Promise<T> | never;
+export type ErrorCallback = <T>(
+  e: Error,
+  req: JSONRPC.Request<JSONRPC.Parameters>
+) => Promise<T> | never;
 
 export namespace Cache {
   export interface Config {
@@ -50,14 +53,12 @@ export namespace IRPC {
     endpoint: string;
     config?: Config;
     options?: Options;
-    
   }
 
   export interface Overridable {
     config?: Config;
     options?: Options;
   }
-
 
   export type Schema = { [model: string]: { [method: string]: (...args: unknown[]) => unknown } };
 

@@ -15,7 +15,7 @@ class Catalog {
     query: z.object({ q: z.string().optional() }),
     resp: { 200: z.object({ id: z.string() }) },
     desc: 'Получить предмет',
-    tags: ['items'],
+    tags: ['items']
   });
   getItem: typeof Catalog.$getItem.fn = async () => ({ id: 'x' });
 }
@@ -30,13 +30,33 @@ class Math {
   ping: typeof Math.$ping.fn = async () => 'pong';
   static $repeat = fn({ in: z.tuple([z.string(), z.number()]), out: z.string() });
   repeat: typeof Math.$repeat.fn = async (text, times) => text.repeat(times);
-  static $pad = fn({ in: z.tuple([z.string(), z.number(), z.string().optional()]), out: z.string() });
+  static $pad = fn({
+    in: z.tuple([z.string(), z.number(), z.string().optional()]),
+    out: z.string()
+  });
   pad: typeof Math.$pad.fn = async (text, width, fill) => text.padStart(width, fill ?? ' ');
   static $sumAll = fn({ in: z.array(z.number()), out: z.number() });
   sumAll: typeof Math.$sumAll.fn = async (nums) => nums.reduce((a, b) => a + b, 0);
-  static $old = fn({ in: z.void(), out: z.string(), summary: 'Устарело', desc: 'Старый метод', tags: ['legacy'], deprecated: true });
+  static $old = fn({
+    in: z.void(),
+    out: z.string(),
+    summary: 'Устарело',
+    desc: 'Старый метод',
+    tags: ['legacy'],
+    deprecated: true
+  });
   old: typeof Math.$old.fn = async () => 'old';
-  static $decorated = fn({ in: z.void(), out: z.string(), desc: 'нейтральная', mcp: { title: 'MCP Title', desc: 'mcp desc', annotations: { readOnlyHint: true }, name: 'decorated_tool' } });
+  static $decorated = fn({
+    in: z.void(),
+    out: z.string(),
+    desc: 'нейтральная',
+    mcp: {
+      title: 'MCP Title',
+      desc: 'mcp desc',
+      annotations: { readOnlyHint: true },
+      name: 'decorated_tool'
+    }
+  });
   decorated: typeof Math.$decorated.fn = async () => 'ok';
 }
 
@@ -52,7 +72,10 @@ test('openapi: REST endpoint → path/query parameters + resp status', () => {
   const get = doc.paths['/items/{item_id}'].get;
   expect(get.description).toBe('Получить предмет');
   const params = get.parameters;
-  expect(params.find((p: any) => p.name === 'item_id')).toMatchObject({ in: 'path', required: true });
+  expect(params.find((p: any) => p.name === 'item_id')).toMatchObject({
+    in: 'path',
+    required: true
+  });
   expect(params.find((p: any) => p.name === 'q')).toMatchObject({ in: 'query', required: false });
   expect(get.responses['200'].content['application/json'].schema).toMatchObject({ type: 'object' });
   expect(get.tags).toEqual(['items']); // явные tags перебивают дефолт-тег из имени класса
@@ -75,28 +98,30 @@ test('openrpc: params — object by-name, tuple by-position, void → [], ска
   // object-вход раскладывается на дескрипторы по полям: clef шлёт {a, b} — ровно то, что ждёт сервер
   expect(method('Math.add').params).toEqual([
     { name: 'a', required: true, schema: { type: 'number' } },
-    { name: 'b', required: false, schema: { type: 'number' } },
+    { name: 'b', required: false, schema: { type: 'number' } }
   ]);
   expect(method('Math.add').paramStructure).toBe('by-name');
   expect(method('Math.ping').params).toEqual([]); // void → params omitted
   // скаляр — вырожденный tuple из одного аргумента: позиционный дескриптор arg0, провод [value]
-  expect(method('Math.count').params).toEqual([{ name: 'arg0', required: true, schema: { type: 'number' } }]);
+  expect(method('Math.count').params).toEqual([
+    { name: 'arg0', required: true, schema: { type: 'number' } }
+  ]);
   expect(method('Math.count').paramStructure).toBe('by-position');
   // tuple → позиционный дескриптор на элемент (JSON-RPC by-position): порядок = порядок аргументов,
   // required по minItems — optional-хвост после обязательных (требование OpenRPC к порядку params)
   expect(method('Math.repeat').params).toEqual([
     { name: 'arg0', required: true, schema: { type: 'string' } },
-    { name: 'arg1', required: true, schema: { type: 'number' } },
+    { name: 'arg1', required: true, schema: { type: 'number' } }
   ]);
   expect(method('Math.repeat').paramStructure).toBe('by-position');
   expect(method('Math.pad').params).toEqual([
     { name: 'arg0', required: true, schema: { type: 'string' } },
     { name: 'arg1', required: true, schema: { type: 'number' } },
-    { name: 'arg2', required: false, schema: { type: 'string' } },
+    { name: 'arg2', required: false, schema: { type: 'string' } }
   ]);
   // обычный массив — одиночное значение-массив: один позиционный дескриптор arg0, провод [[…]]
   expect(method('Math.sumAll').params).toEqual([
-    { name: 'arg0', required: true, schema: { type: 'array', items: { type: 'number' } } },
+    { name: 'arg0', required: true, schema: { type: 'array', items: { type: 'number' } } }
   ]);
   expect(method('Math.sumAll').paramStructure).toBe('by-position');
 });
@@ -126,24 +151,35 @@ test('mcpTools: mcp-мета приоритетнее нейтральной (ti
 test('mcpTools: all endpoints, REST flattened + auto-path, fn scalar wrapped', () => {
   const { tools } = mcpTools(composer).document as any;
   const getItem = tools.find((t: any) => t.name === 'Catalog_getItem');
-  expect(Object.keys(getItem.inputSchema.properties)).toEqual(expect.arrayContaining(['item_id', 'q']));
+  expect(Object.keys(getItem.inputSchema.properties)).toEqual(
+    expect.arrayContaining(['item_id', 'q'])
+  );
   expect(getItem.inputSchema.required).toContain('item_id');
   expect(getItem.annotations.readOnlyHint).toBe(true);
 
   const count = tools.find((t: any) => t.name === 'Math_count');
-  expect(count.inputSchema).toMatchObject({ type: 'object', properties: { value: { type: 'number' } } });
+  expect(count.inputSchema).toMatchObject({
+    type: 'object',
+    properties: { value: { type: 'number' } }
+  });
 });
 
 test('generate works without registered adapter (generic fallback)', () => {
   const bare = compose({ Catalog }, { inject: {} });
   const doc = openapi(bare).document as any;
   // defaultSchemas reads zod ~standard.jsonSchema natively
-  expect(doc.paths['/items/{item_id}'].get.responses['200'].content['application/json'].schema).toMatchObject({ type: 'object' });
+  expect(
+    doc.paths['/items/{item_id}'].get.responses['200'].content['application/json'].schema
+  ).toMatchObject({ type: 'object' });
 });
 
 class Ticker {
   constructor() {}
-  static $countdown = stream({ in: z.object({ from: z.number() }), event: z.object({ n: z.number() }), desc: 'Обратный отсчёт' });
+  static $countdown = stream({
+    in: z.object({ from: z.number() }),
+    event: z.object({ n: z.number() }),
+    desc: 'Обратный отсчёт'
+  });
   countdown: typeof Ticker.$countdown.fn = async function* ({ from }) {
     for (let n = from; n > 0; n--) yield { n };
   };
@@ -170,7 +206,11 @@ test('asyncapi: канал на stream-эндпоинт (send=in, receive=event)
 
 test('генератор — binding: http отдаёт документ (raw JSON), .document доступен', async () => {
   const spec = openrpc(composer);
-  const res = await spec.http.handle({ method: 'GET', url: 'http://localhost/openrpc.json', body: undefined });
+  const res = await spec.http.handle({
+    method: 'GET',
+    url: 'http://localhost/openrpc.json',
+    body: undefined
+  });
   expect(res.status).toBe(200);
   expect(res.raw).toBe(true);
   expect(res.headers?.['content-type']).toBe('application/json');
@@ -179,7 +219,11 @@ test('генератор — binding: http отдаёт документ (raw JS
 
 test('swagger/redoc — UI-binding: inline spec, text/html, путь маунта не важен', async () => {
   // binding не смотрит на url — пользователь вешает его на любой GET-роут (нет предположения о корне).
-  const sw = await swagger(composer).http.handle({ method: 'GET', url: 'http://localhost/v2/rest/docs', body: undefined });
+  const sw = await swagger(composer).http.handle({
+    method: 'GET',
+    url: 'http://localhost/v2/rest/docs',
+    body: undefined
+  });
   expect(sw.status).toBe(200);
   expect(sw.raw).toBe(true);
   expect(sw.headers?.['content-type']).toContain('text/html');
@@ -187,7 +231,11 @@ test('swagger/redoc — UI-binding: inline spec, text/html, путь маунт�
   expect(sw.body).toContain('"openapi":"3.1.0"'); // документ вшит inline, без отдельного URL/CORS
   expect(sw.body).toContain('/items/{item_id}');
 
-  const rd = await redoc(composer).http.handle({ method: 'GET', url: 'http://localhost/anywhere/redoc', body: undefined });
+  const rd = await redoc(composer).http.handle({
+    method: 'GET',
+    url: 'http://localhost/anywhere/redoc',
+    body: undefined
+  });
   expect(rd.status).toBe(200);
   expect(rd.headers?.['content-type']).toContain('text/html');
   expect(rd.body).toContain('Redoc.init');
@@ -195,7 +243,11 @@ test('swagger/redoc — UI-binding: inline spec, text/html, путь маунт�
 });
 
 test('clef — UI-binding: inline OpenRPC-spec + endpoint/transports для Try it', async () => {
-  const res = await clef(composer, { endpoint: '/rpc', transports: ['http'] }).http.handle({ method: 'GET', url: 'http://localhost/v2/rpc/openrpc', body: undefined });
+  const res = await clef(composer, { endpoint: '/rpc', transports: ['http'] }).http.handle({
+    method: 'GET',
+    url: 'http://localhost/v2/rpc/openrpc',
+    body: undefined
+  });
   expect(res.status).toBe(200);
   expect(res.raw).toBe(true);
   expect(res.headers?.['content-type']).toContain('text/html');
@@ -206,7 +258,11 @@ test('clef — UI-binding: inline OpenRPC-spec + endpoint/transports для Try 
   expect(res.body).toContain('"transports":["http"]');
 
   // без opts — только spec: undefined-поля не сериализуются
-  const bare = await clef(composer).http.handle({ method: 'GET', url: 'http://localhost/docs', body: undefined });
+  const bare = await clef(composer).http.handle({
+    method: 'GET',
+    url: 'http://localhost/docs',
+    body: undefined
+  });
   expect(bare.body).not.toContain('"endpoint"');
   expect(bare.body).not.toContain('"transports"');
 });

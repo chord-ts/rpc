@@ -10,7 +10,7 @@ export enum ErrorCode {
   ServerError = -32000
 }
 
-/* The `Request` interface is defining the structure of a JSON-RPC request object in TypeScript. 
+/* The `Request` interface is defining the structure of a JSON-RPC request object in TypeScript.
  */
 export interface Request<T extends Parameters> {
   jsonrpc: '2.0';
@@ -19,10 +19,10 @@ export interface Request<T extends Parameters> {
   id: number | null;
 }
 
-export type Value = string | number | null | boolean | Value[] | Record<string, unknown>
-export type Obj = Record<string, Value> 
-export type Arr = Value[]
-export type Parameters = Obj | Arr
+export type Value = string | number | null | boolean | Value[] | Record<string, unknown>;
+export type Obj = Record<string, Value>;
+export type Arr = Value[];
+export type Parameters = Obj | Arr;
 
 /* The `export interface Error` is defining an interface in TypeScript that represents an error object
 in a JSON-RPC response. It has three properties: */

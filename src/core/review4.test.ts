@@ -80,9 +80,9 @@ test('#6: compose does not run inject factories (no probe) — async rejection c
         user: async () => {
           ran = true;
           throw new Error('needs a real ctx');
-        },
-      } as never,
-    },
+        }
+      } as never
+    }
   );
   expect(ran).toBe(false);
   expect(typeof core.call).toBe('function');

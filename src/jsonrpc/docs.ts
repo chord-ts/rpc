@@ -1,9 +1,19 @@
 // OpenRPC 1.3 + clef — генераторы JSON-RPC-протокола (co-location). Транзитивны jsonrpc:
 // unary fn-декларации (no rest, no stream — stream описывает AsyncAPI). Импортят generate/core.
 
-import type { AnySchema, HttpProtocol } from '@/types';
+import type { HttpProtocol } from '@/types';
 import type { Core } from '@/core/types';
-import { converter, hoistSchemaDefs, infoOf, serveSpec, serveHtml, inlineJson, type GenOptions, type Spec, type JsonObj } from '@/generate/core';
+import {
+  converter,
+  hoistSchemaDefs,
+  infoOf,
+  serveSpec,
+  serveHtml,
+  inlineJson,
+  type GenOptions,
+  type Spec,
+  type JsonObj
+} from '@/generate/core';
 
 type TupleObj = JsonObj & { type?: string; prefixItems?: unknown[]; minItems?: number };
 
@@ -16,7 +26,7 @@ function paramsOf(schema: unknown): unknown[] {
     return Object.entries(s.properties ?? {}).map(([name, prop]) => ({
       name,
       required: (s.required ?? []).includes(name),
-      schema: prop,
+      schema: prop
     }));
   }
   if (s.type === 'array' && s.prefixItems) {
@@ -47,7 +57,9 @@ export function openrpc(core: Core<any>, opts: GenOptions = {}): Spec {
       const inJson = e.contract
         ? (hoistSchemaDefs(toJson(e.contract.in, 'input'), schemas, `in${sid++}`) as TupleObj)
         : undefined;
-      const outJson = e.contract?.out ? hoistSchemaDefs(toJson(e.contract.out, 'output'), schemas, `out${sid++}`) : {};
+      const outJson = e.contract?.out
+        ? hoistSchemaDefs(toJson(e.contract.out, 'output'), schemas, `out${sid++}`)
+        : {};
       return {
         name: `${e.service}.${e.method}`,
         summary: c.summary,
@@ -60,15 +72,15 @@ export function openrpc(core: Core<any>, opts: GenOptions = {}): Spec {
         errors: [
           { code: -32601, message: 'Method not found' },
           { code: -32602, message: 'Invalid params' },
-          { code: -32603, message: 'Internal error' },
-        ],
+          { code: -32603, message: 'Internal error' }
+        ]
       };
     });
   const document = {
     openrpc: '1.3.2',
     info: infoOf(opts),
     methods,
-    ...(Object.keys(schemas).length ? { components: { schemas } } : {}),
+    ...(Object.keys(schemas).length ? { components: { schemas } } : {})
   };
   return serveSpec(document);
 }
@@ -76,7 +88,7 @@ export function openrpc(core: Core<any>, opts: GenOptions = {}): Spec {
 // clef: UI-binding поверх OpenRPC (inline spec) — explorer + Try it. endpoint — адрес JSON-RPC-binding'а.
 export function clef(
   core: Core<any>,
-  opts: GenOptions & { endpoint?: string; transports?: ('http' | 'websocket')[] } = {},
+  opts: GenOptions & { endpoint?: string; transports?: ('http' | 'websocket')[] } = {}
 ): HttpProtocol {
   const document = openrpc(core, opts).document;
   const mount = { spec: document, endpoint: opts.endpoint, transports: opts.transports };
@@ -85,6 +97,6 @@ export function clef(
       `<body style="margin:0"><div id="clef" style="height:100vh"></div>` +
       `<script src="https://cdn.jsdelivr.net/npm/@chord-ts/clef"></script>` +
       `<script>clef.mount('#clef', ${inlineJson(mount)})</script>` +
-      `</body></html>`,
+      `</body></html>`
   );
 }

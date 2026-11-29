@@ -9,7 +9,13 @@ import type { Socket } from '../../../src';
 export class LoopbackSocket implements Socket {
   sent: (string | Uint8Array)[] = [];
   private handler?: (data: string | Uint8Array) => void | Promise<void>;
-  send(data: string | Uint8Array) { this.sent.push(data); }
-  onMessage(h: (data: string | Uint8Array) => void | Promise<void>) { this.handler = h; }
-  emit(data: string | Uint8Array) { return this.handler?.(data); } // входящий фрейм
+  send(data: string | Uint8Array) {
+    this.sent.push(data);
+  }
+  onMessage(h: (data: string | Uint8Array) => void | Promise<void>) {
+    this.handler = h;
+  }
+  emit(data: string | Uint8Array) {
+    return this.handler?.(data);
+  } // входящий фрейм
 }

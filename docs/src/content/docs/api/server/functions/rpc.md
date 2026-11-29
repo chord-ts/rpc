@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "rpc"
+title: 'rpc'
 ---
 
 > **rpc**(`config`?): (`target`, `key`, `descriptor`) => `void`
@@ -38,16 +38,15 @@ The `rpc` function returns a new function that takes three arguments: `target`, 
 > ### Returns
 >
 > `void`
->
 
 ## Example
 
 ```ts
 export class Say {
- @rpc() // Use decorator to register callable method
- hello(name: string): string {
-   return `Hello, ${name}!`;
- }
+  @rpc() // Use decorator to register callable method
+  hello(name: string): string {
+    return `Hello, ${name}!`;
+  }
 }
 ```
 

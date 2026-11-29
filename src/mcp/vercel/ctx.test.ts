@@ -19,15 +19,31 @@ class Guarded {
 }
 
 const makeCore = () =>
-  compose({ Guarded }, { inject: { user: (ctx: { user?: string }) => ctx.user ?? 'anon' }, schemas: new ZodAdapter() });
+  compose(
+    { Guarded },
+    { inject: { user: (ctx: { user?: string }) => ctx.user ?? 'anon' }, schemas: new ZodAdapter() }
+  );
 
 function fakeServer() {
-  const registered: { name: string; handler: (args: unknown, ctx: { http?: { req?: Request } }) => Promise<{ content: { text: string }[]; isError?: boolean }> }[] = [];
+  const registered: {
+    name: string;
+    handler: (
+      args: unknown,
+      ctx: { http?: { req?: Request } }
+    ) => Promise<{ content: { text: string }[]; isError?: boolean }>;
+  }[] = [];
   return {
     registered,
-    registerTool(name: string, _config: unknown, handler: (args: unknown, ctx: { http?: { req?: Request } }) => Promise<{ content: { text: string }[]; isError?: boolean }>) {
+    registerTool(
+      name: string,
+      _config: unknown,
+      handler: (
+        args: unknown,
+        ctx: { http?: { req?: Request } }
+      ) => Promise<{ content: { text: string }[]; isError?: boolean }>
+    ) {
       registered.push({ name, handler });
-    },
+    }
   };
 }
 
@@ -39,7 +55,11 @@ test('#1: async ctx factory throws → 0 handler calls, isError, no unhandled re
   const onUnhandled = (e: unknown) => unhandled.push(e);
   process.on('unhandledRejection', onUnhandled);
   const server = fakeServer();
-  registerMcpTools(server, makeCore(), { ctx: async () => { throw RpcError.serverError('Unauthorized'); } });
+  registerMcpTools(server, makeCore(), {
+    ctx: async () => {
+      throw RpcError.serverError('Unauthorized');
+    }
+  });
   const res = await server.registered[0].handler({}, { http: { req: req() } });
   await new Promise((r) => setImmediate(r)); // дать отклонённому промису проявиться, если он не пойман
   process.off('unhandledRejection', onUnhandled);
@@ -62,7 +82,10 @@ test('#1: async factory resolves → ctx reaches DI, handler runs exactly once',
   calls = 0;
   const server = fakeServer();
   registerMcpTools(server, makeCore(), {
-    ctx: async () => { await Promise.resolve(); return { user: 'ada' }; },
+    ctx: async () => {
+      await Promise.resolve();
+      return { user: 'ada' };
+    }
   });
   const res = await server.registered[0].handler({}, { http: { req: req() } });
   expect(calls).toBe(1);

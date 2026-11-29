@@ -13,7 +13,10 @@ export interface WireFn {
 }
 /** Применить wire-эффект F к типу T. Exclude снимает undefined опционального фантома __out,
  * но сохраняет легитимный null (NonNullable стирал бы и его — null — валидный возврат). */
-export type ApplyWire<F extends WireFn, T> = Exclude<(F & { readonly __arg: T })['__out'], undefined>;
+export type ApplyWire<F extends WireFn, T> = Exclude<
+  (F & { readonly __arg: T })['__out'],
+  undefined
+>;
 
 /** json: Date не переживает JSON → string; рекурсивно по объектам/массивам. */
 export interface JsonWire extends WireFn {
@@ -51,7 +54,9 @@ type FormFieldWire<T> = T extends Blob
           ? T
           : string;
 // Гомоморфный mapped type сохраняет опциональность полей (undefined → поле отсутствует).
-export type FormWireOf<T> = T extends object ? { [K in keyof T]: FormFieldWire<T[K]> } : FormFieldWire<T>;
+export type FormWireOf<T> = T extends object
+  ? { [K in keyof T]: FormFieldWire<T[K]> }
+  : FormFieldWire<T>;
 
 export interface Format<Raw = string, F extends WireFn = WireFn> {
   contentType: string;

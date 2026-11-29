@@ -11,13 +11,15 @@ export const devalueMock: Format = {
   contentType: 'application/json',
   unit: 'text',
   decode: (raw) =>
-    JSON.parse(raw, (_k, v) => (v && typeof v === 'object' && typeof v.$date === 'string' ? new Date(v.$date) : v)),
+    JSON.parse(raw, (_k, v) =>
+      v && typeof v === 'object' && typeof v.$date === 'string' ? new Date(v.$date) : v
+    ),
   // this[k] — исходное значение ДО Date.toJSON (иначе replacer видит уже ISO-строку).
   encode: (value) =>
     JSON.stringify(value, function (this: Record<string, unknown>, k, v) {
       const raw = this[k];
       return raw instanceof Date ? { $date: raw.toISOString() } : v;
-    }),
+    })
 };
 
 /** Бинарный кодек (заменитель msgpack/cbor): magic 0xC0DE + uint32 length + utf8-json. */
@@ -37,5 +39,5 @@ export const msgpackMock: Format<Uint8Array> = {
     new DataView(out.buffer).setUint32(2, payload.length);
     out.set(payload, 6);
     return out;
-  },
+  }
 };

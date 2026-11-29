@@ -12,12 +12,12 @@
 transport (байты)  →  format (кодек)  →  protocol (конверт)  →  ядро (dispatch)  →  protocol → format → transport
 ```
 
-| Слой | Отвечает за | Примеры |
-|---|---|---|
-| **Ядро** | реестр `$method`, диспатч, валидация, нативные ошибки (`CoreError`) | уже есть |
-| **Протокол** | конверт запроса/ответа: как выглядит «вызов метода» | JSON-RPC, REST, gRPC-web, GraphQL |
-| **Транспорт** | доставка байтов, сессия, push | HTTP, WebSocket, SSE |
-| **Формат** | кодирование тела | json, msgpack, cbor, ndjson, protobuf |
+| Слой          | Отвечает за                                                         | Примеры                               |
+| ------------- | ------------------------------------------------------------------- | ------------------------------------- |
+| **Ядро**      | реестр `$method`, диспатч, валидация, нативные ошибки (`CoreError`) | уже есть                              |
+| **Протокол**  | конверт запроса/ответа: как выглядит «вызов метода»                 | JSON-RPC, REST, gRPC-web, GraphQL     |
+| **Транспорт** | доставка байтов, сессия, push                                       | HTTP, WebSocket, SSE                  |
+| **Формат**    | кодирование тела                                                    | json, msgpack, cbor, ndjson, protobuf |
 
 Слои независимы: один JSON-RPC можно гонять по HTTP (json) и по WS (msgpack); REST — по HTTP (json);
 gRPC-web — по HTTP (protobuf). Ядро не знает ни протокол, ни транспорт, ни формат.
@@ -62,11 +62,11 @@ MCP на проводе говорит JSON-RPC (`tools/list`, `tools/call`). З
 
 ```ts
 async function fromRest(composer, req) {
-  const { method } = route(req);                    // путь → имя метода
+  const { method } = route(req); // путь → имя метода
   try {
     return json(await composer.call(method, req.body, { ctx: req.locals }));
   } catch (e) {
-    const status =                                   // CoreError.kind → HTTP status
+    const status = // CoreError.kind → HTTP status
       e instanceof CoreError && e.kind === 'invalid-params' ? 422 : 500;
     return text(JSON.stringify({ detail: (e as Error).message }), { status });
   }
@@ -107,15 +107,15 @@ fire-and-forget, request/stream, channel (двунаправленный пот�
 
 ### Таксономия протоколов
 
-| Протокол | Вербы | Свой IDL/сериализация | Куда ложится |
-|---|---|---|---|
-| JSON-RPC / MCP | call, notify | нет (json) | тонкий биндинг поверх `call`/`notify` |
-| REST | call | нет (json) | тонкий биндинг + OpenAPI из схем |
-| gRPC-web | call, stream | protobuf | генерация `.proto` (п.6) + `stream` |
-| Thrift | call, notify, stream | Thrift IDL | генерация `.thrift` (п.6) + `stream` |
-| Cap'n Proto | call, stream, capability | Cap'n Proto | генерация `.capnp` (п.6) + `stream`/капабилити |
-| RSocket | call, notify, stream, channel | бинарный payload | транспорт + `stream`, метод-нейминг сверху |
-| GraphQL | query | — | вне приоритета |
+| Протокол       | Вербы                         | Свой IDL/сериализация | Куда ложится                                   |
+| -------------- | ----------------------------- | --------------------- | ---------------------------------------------- |
+| JSON-RPC / MCP | call, notify                  | нет (json)            | тонкий биндинг поверх `call`/`notify`          |
+| REST           | call                          | нет (json)            | тонкий биндинг + OpenAPI из схем               |
+| gRPC-web       | call, stream                  | protobuf              | генерация `.proto` (п.6) + `stream`            |
+| Thrift         | call, notify, stream          | Thrift IDL            | генерация `.thrift` (п.6) + `stream`           |
+| Cap'n Proto    | call, stream, capability      | Cap'n Proto           | генерация `.capnp` (п.6) + `stream`/капабилити |
+| RSocket        | call, notify, stream, channel | бинарный payload      | транспорт + `stream`, метод-нейминг сверху     |
+| GraphQL        | query                         | —                     | вне приоритета                                 |
 
 Вывод: четырёхслойная модель **масштабируется**, если удерживать два условия — (а) gasket ядра
 **вербо-полный** (`call`/`notify`/`stream`), и (б) протоколы со своим IDL честно классифицировать
@@ -126,12 +126,12 @@ fire-and-forget, request/stream, channel (двунаправленный пот�
 Это не новый класс слоёв, а **JSON-профили и событийные схемы** поверх тех же слоёв. Они вскрывают
 два уточнения модели: `stream` должен быть **событийным**, и часть этих протоколов **push-центрична**.
 
-| Протокол | Что это | Маппинг |
-|---|---|---|
-| **A2A** (Google) | JSON-RPC 2.0 профиль агент↔агент (`tasks/send`, `tasks/sendSubscribe`, `tasks/get`, `tasks/cancel`) | JSON-RPC + `stream` (SSE) + Agent Card |
-| **ACP** (Zed) | JSON-RPC 2.0 поверх WebSocket, агент↔редактор | JSON-RPC + WS + server→client push (`session/update`) |
-| **AG-UI** | событийный стрим агент↔UI (`RUN_*`, `TEXT_MESSAGE_*`, `TOOL_CALL_*`, `STATE_*`, `CUSTOM`) | событийный `stream` (SSE/WS), схема событий |
-| **A2UI** (Google) | payload-формат «UI как JSON-schema» внутри AG-UI/A2A-событий | контент-формат в событиях, не слой |
+| Протокол          | Что это                                                                                             | Маппинг                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **A2A** (Google)  | JSON-RPC 2.0 профиль агент↔агент (`tasks/send`, `tasks/sendSubscribe`, `tasks/get`, `tasks/cancel`) | JSON-RPC + `stream` (SSE) + Agent Card                |
+| **ACP** (Zed)     | JSON-RPC 2.0 поверх WebSocket, агент↔редактор                                                       | JSON-RPC + WS + server→client push (`session/update`) |
+| **AG-UI**         | событийный стрим агент↔UI (`RUN_*`, `TEXT_MESSAGE_*`, `TOOL_CALL_*`, `STATE_*`, `CUSTOM`)           | событийный `stream` (SSE/WS), схема событий           |
+| **A2UI** (Google) | payload-формат «UI как JSON-schema» внутри AG-UI/A2A-событий                                        | контент-формат в событиях, не слой                    |
 
 Три вывода:
 
@@ -172,13 +172,13 @@ fire-and-forget, request/stream, channel (двунаправленный пот�
 
 ```ts
 interface Format {
-  decode(raw: unknown): RPCBody;                                        // байты/текст → конверт
-  encode(wire: RPCResponse | RPCResponse[] | undefined): unknown;       // ответ → байты/текст
+  decode(raw: unknown): RPCBody; // байты/текст → конверт
+  encode(wire: RPCResponse | RPCResponse[] | undefined): unknown; // ответ → байты/текст
 }
 
 const json: Format = { decode: (r) => r as RPCBody, encode: (w) => w };
 const msgpack: Format = { decode: unpack, encode: pack };
-const ndjson: Format = { decode: splitLines, encode: serializeLines };    // для stream
+const ndjson: Format = { decode: splitLines, encode: serializeLines }; // для stream
 ```
 
 Покрываем JSON (дефолт) и MessagePack/CBOR (бинарно, компактно), NDJSON — под stream. `protobuf`
@@ -219,9 +219,9 @@ static $hello = fn({
    `{ service, method, in, out, bindings }`. Каждый протокольный биндинг строит из него артефакты:
 
 ```ts
-const restRouter = rest(composer);      // endpoints().rest → роутер POST /say/hello
-const tools = mcp(composer);            // → { name, description, inputSchema }
-const card = a2aCard(composer);         // → Agent Card
+const restRouter = rest(composer); // endpoints().rest → роутер POST /say/hello
+const tools = mcp(composer); // → { name, description, inputSchema }
+const card = a2aCard(composer); // → Agent Card
 ```
 
 Один класс обслуживает несколько протоколов: `rest` и `mcp` на одном `$hello` — это два разных
@@ -311,11 +311,11 @@ http.handle(event);
   RPC, домённый для agent-протоколов) против callback/event-emitter; как отдаются «первые байты vs
   весь поток» (SSE/WS) и как это связано с отменой.
 - **notification в WS/SSE**: id-менее вызовы — событие с именем метода? (JSON-RPC notification
-   «без ответа» — HTTP-семантика, в WS это фрейм без `id`.)
+  «без ответа» — HTTP-семантика, в WS это фрейм без `id`.)
 - **cancellation**: id стрима + отмена (SSE close / WS frame / HTTP AbortSignal).
 - **transport-статус ошибок**: `ErrorObject.status` уже есть — фиксируем маппинг по протоколам,
-   или оставляем биндингу?
+  или оставляем биндингу?
 - **multi-endpoint**: сейчас `exec` — один endpoint; роутинг по `method` внутри. Нужен ли
-   path-роутинг на уровне транспорта для REST-биндинга?
+  path-роутинг на уровне транспорта для REST-биндинга?
 - **метаданные**: плоские поля (`rest: {...}`, `mcp: {...}`) против единого `bindings: { rest, mcp }`;
-   как сузить `rest.method`/`path` без `as const` в коде пользователя.
+  как сузить `rest.method`/`path` без `as const` в коде пользователя.

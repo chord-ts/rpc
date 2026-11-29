@@ -15,8 +15,8 @@ export const POST = (event: { request: Request; locals?: unknown }) => fromSvelt
   const res = await POST({
     request: new Request('http://localhost/rpc', {
       method: 'POST',
-      body: JSON.stringify({ jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 3 }, id: 1 }),
-    }),
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 3 }, id: 1 })
+    })
   });
   console.log('01 rpc →', await res.json()); // { jsonrpc: '2.0', id: 1, result: 5 }
 })();

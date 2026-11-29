@@ -31,11 +31,15 @@ interface DevalueWire extends WireFn {
 const devalue: Format<string, DevalueWire> = {
   contentType: 'application/json',
   unit: 'text',
-  decode: (raw) => JSON.parse(raw, (_k, v) => (v && typeof v === 'object' && typeof v.$date === 'string' ? new Date(v.$date) : v)),
-  encode: (value) => JSON.stringify(value, function (this: Record<string, unknown>, k, v) {
-    const raw = this[k];
-    return raw instanceof Date ? { $date: raw.toISOString() } : v;
-  }),
+  decode: (raw) =>
+    JSON.parse(raw, (_k, v) =>
+      v && typeof v === 'object' && typeof v.$date === 'string' ? new Date(v.$date) : v
+    ),
+  encode: (value) =>
+    JSON.stringify(value, function (this: Record<string, unknown>, k, v) {
+      const raw = this[k];
+      return raw instanceof Date ? { $date: raw.toISOString() } : v;
+    })
 };
 
 // --- сервер: RPC и REST — раздельные compose (класс протокол-согласован) ---
@@ -48,8 +52,10 @@ const POSTdevalue = (e: { request: Request }) => fromSvelteKit(apiDevalue, e);
 const restComposer = compose({ Catalog });
 const restApi = bindRest(restComposer);
 const REST = (e: { request: Request }) => fromSvelteKit(restApi, e);
-const loopback = (POST: (e: { request: Request }) => Promise<Response>) => (input: RequestInfo | URL, init?: RequestInit) =>
-  POST({ request: new Request(input, init) });
+const loopback =
+  (POST: (e: { request: Request }) => Promise<Response>) =>
+  (input: RequestInfo | URL, init?: RequestInit) =>
+    POST({ request: new Request(input, init) });
 
 (async () => {
   // [1] jsonrpc × fetch × json. Дженерик — тип серверного биндинга.
@@ -65,21 +71,33 @@ const loopback = (POST: (e: { request: Request }) => Promise<Response>) => (inpu
   const j = await rpc.Clock.now(undefined);
   const _j: string = j; // json: Date → string
   console.log('12 json now →', typeof j, j); // string
-  const rpcDevalue = jsonrpc<typeof apiDevalue>({ endpoint: 'http://localhost/rpc', format: devalue, fetch: loopback(POSTdevalue) });
+  const rpcDevalue = jsonrpc<typeof apiDevalue>({
+    endpoint: 'http://localhost/rpc',
+    format: devalue,
+    fetch: loopback(POSTdevalue)
+  });
   const d = await rpcDevalue.Clock.now(undefined);
   const _d: Date = d; // devalue: Date сохранён
   console.log('12 devalue now →', d instanceof Date, d.toISOString()); // true
 
   // [3] Формат-гард: формат клиента обязан совпасть с форматом эндпоинта.
   // @ts-expect-error — эндпоинт devalue, транспорт json → расхождение форматов
-  jsonrpc<typeof apiDevalue>({ endpoint: 'http://localhost/rpc', format: json, fetch: loopback(POST) });
+  jsonrpc<typeof apiDevalue>({
+    endpoint: 'http://localhost/rpc',
+    format: json,
+    fetch: loopback(POST)
+  });
 
   // [4] Протокол-гард: jsonrpc-конструктор требует MessageProtocol-биндинг.
   // @ts-expect-error — restApi это HttpProtocol (без message), jsonrpc-конструктор не примет
   jsonrpc<typeof restApi>({ endpoint: 'http://localhost/rpc', fetch: loopback(POST) });
 
   // [5] REST × fetch. Манифест = OpenAPI (тот же артефакт, что /openapi.json; доставка через load или импорт).
-  const rpcRest = rest<typeof restApi>({ endpoint: 'http://localhost', doc: openapi(restComposer).document as any, fetch: loopback(REST) });
+  const rpcRest = rest<typeof restApi>({
+    endpoint: 'http://localhost',
+    doc: openapi(restComposer).document as any,
+    fetch: loopback(REST)
+  });
   console.log('12 rest getItem →', await rpcRest.Catalog.getItem({ item_id: '42', q: 'foo' }));
   console.log('12 rest createItem →', await rpcRest.Catalog.createItem({ name: 'widget' })); // 201
   try {
@@ -91,8 +109,12 @@ const loopback = (POST: (e: { request: Request }) => Promise<Response>) => (inpu
   // [6] Транспорт-ручка: fetch → WS (message-проекция). Тот же конструктор, init с socket.
   const clientSock = new LoopbackSocket();
   const serverSock = new LoopbackSocket();
-  clientSock.send = (data) => { void serverSock.emit(data); };
-  serverSock.send = (data) => { void clientSock.emit(data); };
+  clientSock.send = (data) => {
+    void serverSock.emit(data);
+  };
+  serverSock.send = (data) => {
+    void clientSock.emit(data);
+  };
   serveWs(api, serverSock);
   const rpcWs = jsonrpc<typeof api>({ socket: clientSock });
   console.log('12 ws add →', await rpcWs.Math.add({ a: 2, b: 3 })); // 5

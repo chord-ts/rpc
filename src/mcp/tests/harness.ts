@@ -24,7 +24,7 @@ export async function startMcpServer(): Promise<McpTestServer> {
   const composer = compose(fixtureServices, { schemas: new ZodAdapter() });
   const endpoint = mcp(composer, {
     info: { name: 'chord-mcp-conformance', version: '2.0.0' },
-    instructions: 'chord MCP endpoint under conformance test',
+    instructions: 'chord MCP endpoint under conformance test'
   });
   const POST = fromSvelteKit(endpoint);
 
@@ -44,7 +44,7 @@ export async function startMcpServer(): Promise<McpTestServer> {
       const request = new Request(`http://127.0.0.1:${port}${req.url ?? '/'}`, {
         method: req.method,
         headers,
-        body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,
+        body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body
       });
 
       const response = await POST({ request, locals: undefined });
@@ -91,6 +91,6 @@ export async function startMcpServer(): Promise<McpTestServer> {
       new Promise<void>((resolve, reject) => {
         server.closeAllConnections();
         server.close((e) => (e ? reject(e) : resolve()));
-      }),
+      })
   };
 }

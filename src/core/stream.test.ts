@@ -7,7 +7,10 @@ const cleanup = vi.fn();
 beforeEach(() => cleanup.mockClear());
 
 class Ticker {
-  static $countdown = stream({ in: z.object({ from: z.number() }), event: z.object({ n: z.number() }) });
+  static $countdown = stream({
+    in: z.object({ from: z.number() }),
+    event: z.object({ n: z.number() })
+  });
   countdown: typeof Ticker.$countdown.fn = async function* ({ from }) {
     try {
       for (let n = from; n > 0; n--) {
@@ -38,11 +41,15 @@ test('stream: abort → AbortError + cleanup генератора', async () => 
   const seen: unknown[] = [];
   await expect(
     (async () => {
-      for await (const e of composer.stream('Ticker.countdown', { from: 5 }, { signal: ac.signal })) {
+      for await (const e of composer.stream(
+        'Ticker.countdown',
+        { from: 5 },
+        { signal: ac.signal }
+      )) {
         seen.push(e);
         ac.abort();
       }
-    })(),
+    })()
   ).rejects.toMatchObject({ name: 'AbortError' });
   expect(seen.length).toBe(1);
   expect(cleanup).toHaveBeenCalled();
@@ -59,14 +66,20 @@ test('stream: break потребителя → return() → cleanup', async () =
 test('stream: invalid params → CoreError invalid-params', async () => {
   const it = composer.stream('Ticker.countdown', { from: 'x' });
   await expect(it[Symbol.asyncIterator]().next()).rejects.toBeInstanceOf(CoreError);
-  await expect(composer.stream('Ticker.countdown', { from: 'x' })[Symbol.asyncIterator]().next()).rejects.toMatchObject({
-    kind: 'invalid-params',
+  await expect(
+    composer.stream('Ticker.countdown', { from: 'x' })[Symbol.asyncIterator]().next()
+  ).rejects.toMatchObject({
+    kind: 'invalid-params'
   });
 });
 
 test('stream: не stream-метод / неизвестный метод → CoreError not-found', async () => {
-  await expect(composer.stream('Ticker.ping', 'x')[Symbol.asyncIterator]().next()).rejects.toMatchObject({ kind: 'not-found' });
-  await expect(composer.stream('Ticker.nope', {})[Symbol.asyncIterator]().next()).rejects.toMatchObject({ kind: 'not-found' });
+  await expect(
+    composer.stream('Ticker.ping', 'x')[Symbol.asyncIterator]().next()
+  ).rejects.toMatchObject({ kind: 'not-found' });
+  await expect(
+    composer.stream('Ticker.nope', {})[Symbol.asyncIterator]().next()
+  ).rejects.toMatchObject({ kind: 'not-found' });
 });
 
 test('stream: битое событие → CoreError invalid-output', async () => {
@@ -79,7 +92,7 @@ test('stream: битое событие → CoreError invalid-output', async () 
   const c = compose({ Bad });
   await expect(c.stream('Bad.s', undefined)[Symbol.asyncIterator]().next()).rejects.toMatchObject({
     kind: 'invalid-output',
-    message: 'Event validation error',
+    message: 'Event validation error'
   });
 });
 

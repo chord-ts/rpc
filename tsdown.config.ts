@@ -28,7 +28,7 @@ export default defineConfig({
     'v1/middlewares/express': 'src/v1/middlewares/express.ts',
     'v1/middlewares/sveltekit': 'src/v1/middlewares/sveltekit.ts',
     'v1/validators/index': 'src/v1/validators/index.ts',
-    'v1/specs/index': 'src/v1/specs/index.ts',
+    'v1/specs/index': 'src/v1/specs/index.ts'
   },
   // Dual ESM+CJS: v1 был CommonJS, require('@chord-ts/rpc') должен продолжать работать.
   // .js — ESM ("type":"module"), .cjs — CJS; декларации .d.ts / .d.cts под каждый формат.
@@ -41,6 +41,6 @@ export default defineConfig({
   target: 'es2022',
   outExtensions: ({ format }) => ({
     js: format === 'cjs' ? '.cjs' : '.js',
-    dts: format === 'cjs' ? '.d.cts' : '.d.ts',
-  }),
+    dts: format === 'cjs' ? '.d.cts' : '.d.ts'
+  })
 });

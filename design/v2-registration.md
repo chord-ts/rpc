@@ -19,7 +19,7 @@ export class Say {
   static $hello = fn({
     in: z.string(),
     out: z.string(),
-    use: [logCalls],          // per-fn middleware
+    use: [logCalls] // per-fn middleware
   });
 
   // Метод — поле-стрелка: тип функции берётся из $hello.fn, аргумент выводится сам.
@@ -35,7 +35,7 @@ export class Say {
 
 const composer = compose(
   { Say },
-  { inject: { ctx: (event) => event.locals } },   // DI по имени параметра конструктора
+  { inject: { ctx: (event) => event.locals } } // DI по имени параметра конструктора
 );
 ```
 
@@ -156,16 +156,19 @@ Say(...)`. Ключи `inject` совпадают с именами параме
 class Say {
   constructor(
     public readonly ctx: Ctx,
-    public readonly logger: Logger,
+    public readonly logger: Logger
   ) {}
 }
 
-compose({ Say }, {
-  inject: {
-    ctx: (event) => event.locals,
-    logger: (event) => event.logger,
-  },
-});
+compose(
+  { Say },
+  {
+    inject: {
+      ctx: (event) => event.locals,
+      logger: (event) => event.logger
+    }
+  }
+);
 ```
 
 Вычисление (фабрика `inject.*`) и хранение (`this.ctx`) разведены. Это ответ на «вычислять контекст
@@ -182,7 +185,7 @@ class Say {
   static $constructor = ['ctx', 'logger']; // ключи inject в порядке параметров конструктора
   constructor(
     public readonly ctx: Ctx,
-    public readonly logger: Logger,
+    public readonly logger: Logger
   ) {}
 }
 ```

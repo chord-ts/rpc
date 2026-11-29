@@ -18,15 +18,25 @@ export class Math {
     desc: 'Складывает два числа **a** и **b**.',
     tags: ['арифметика'],
     // MCP-декорация (карман типизирован, fn подсказывает поля); приоритет над нейтральной мета.
-    mcp: { title: 'Сложение чисел', annotations: { readOnlyHint: true } },
+    mcp: { title: 'Сложение чисел', annotations: { readOnlyHint: true } }
   });
   add: typeof Math.$add.fn = async (x) => x.a + x.b;
 
-  static $count = fn({ in: z.number(), out: z.number(), summary: 'Инкремент', desc: 'Увеличивает число на 1.' });
+  static $count = fn({
+    in: z.number(),
+    out: z.number(),
+    summary: 'Инкремент',
+    desc: 'Увеличивает число на 1.'
+  });
   count: typeof Math.$count.fn = async (n) => n + 1;
 
   // deprecated — метод помечается устаревшим в OpenRPC/OpenAPI (опциональное поле).
-  static $legacy = fn({ in: z.void(), out: z.string(), desc: 'Устаревший метод.', deprecated: true });
+  static $legacy = fn({
+    in: z.void(),
+    out: z.string(),
+    desc: 'Устаревший метод.',
+    deprecated: true
+  });
   legacy: typeof Math.$legacy.fn = async () => 'legacy';
 }
 
@@ -36,17 +46,17 @@ export class Catalog {
   static $getItem = get('/items/{item_id}', {
     query: z.object({ q: z.string().optional() }),
     resp: { 200: z.object({ id: z.string(), name: z.string() }) },
-    desc: 'Получить предмет',
+    desc: 'Получить предмет'
   });
   getItem: typeof Catalog.$getItem.fn = async ({ item_id, q }) => ({
     id: item_id,
-    name: `item ${item_id}${q ? ` (${q})` : ''}`,
+    name: `item ${item_id}${q ? ` (${q})` : ''}`
   });
 
   static $createItem = post('/items', {
     body: z.object({ name: z.string() }),
     resp: { 201: z.object({ id: z.string(), name: z.string() }) },
-    status: 201,
+    status: 201
   });
   createItem: typeof Catalog.$createItem.fn = async ({ name }) => ({ id: 'new', name });
 }
@@ -67,7 +77,7 @@ export class Ticker {
   static $countdown = stream({
     in: z.object({ from: z.number() }),
     event: z.object({ n: z.number() }),
-    desc: 'Обратный отсчёт',
+    desc: 'Обратный отсчёт'
   });
   countdown: typeof Ticker.$countdown.fn = async function* ({ from }) {
     try {

@@ -16,9 +16,13 @@ export function yup<S extends Yup.AnySchema>(schema: S): AnySchema<Yup.InferType
         } catch (cause) {
           const inner = (cause as { inner?: unknown[] }).inner;
           const list = Array.isArray(inner) && inner.length ? inner : [cause];
-          return { issues: list.map((e) => ({ message: (e as { message?: unknown }).message ?? String(e) })) };
+          return {
+            issues: list.map((e) => ({
+              message: (e as { message?: unknown }).message ?? String(e)
+            }))
+          };
         }
-      },
-    },
+      }
+    }
   };
 }

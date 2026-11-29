@@ -24,7 +24,7 @@ const composer = compose({ Math }, { schemas: new ZodAdapter() });
 const mcpEndpoint = mcp(composer, {
   info: { name: 'chord-math', version: '2.0.0' },
   instructions: 'Math tools over MCP 2026-07-28',
-  resources: true,
+  resources: true
 });
 
 // SvelteKit: src/routes/mcp/+server.ts — один обработчик, generic-адаптер.
@@ -92,14 +92,28 @@ async function subscribe(id: number, filter: Record<string, unknown>, changes: M
 (async () => {
   // server/discover вместо initialize: версии + capabilities + identity одним запросом.
   const discover = await client.json('server/discover');
-  console.log('06 discover →', discover.result.supportedVersions, discover.result.resultType, discover.result._meta['io.modelcontextprotocol/serverInfo']);
+  console.log(
+    '06 discover →',
+    discover.result.supportedVersions,
+    discover.result.resultType,
+    discover.result._meta['io.modelcontextprotocol/serverInfo']
+  );
 
   // tools/list — CacheableResult: ttlMs + cacheScope обязательны.
   const list = await client.json('tools/list', {}, { id: 2 });
-  console.log('06 tools/list →', list.result.tools.map((t: any) => t.name), list.result.ttlMs, list.result.cacheScope);
+  console.log(
+    '06 tools/list →',
+    list.result.tools.map((t: any) => t.name),
+    list.result.ttlMs,
+    list.result.cacheScope
+  );
 
   // tools/call → json-ответ (унарный), resultType обязателен.
-  const call = await client.json('tools/call', { name: 'Math.count', arguments: { value: 41 } }, { id: 3 });
+  const call = await client.json(
+    'tools/call',
+    { name: 'Math.count', arguments: { value: 41 } },
+    { id: 3 }
+  );
   console.log('06 tools/call →', call.result.content[0].text, call.result.resultType); // 42 complete
 
   // notification → 202 без тела.
@@ -110,24 +124,45 @@ async function subscribe(id: number, filter: Record<string, unknown>, changes: M
   const full = await subscribe(7, { toolsListChanged: true, resourceSubscriptions: [URI] }, [
     { kind: 'tools-changed' },
     { kind: 'resource-updated', uri: URI },
-    { kind: 'tools-changed' },
+    { kind: 'tools-changed' }
   ]);
-  console.log('06 listen →', full.res.headers.get('content-type'), full.res.headers.get('x-accel-buffering'));
-  console.log('06 listen ack →', full.ack.method, full.ack.params._meta[SUB], full.ack.params.notifications);
-  console.log('06 listen events →', full.events.map((m) => m.method));
+  console.log(
+    '06 listen →',
+    full.res.headers.get('content-type'),
+    full.res.headers.get('x-accel-buffering')
+  );
+  console.log(
+    '06 listen ack →',
+    full.ack.method,
+    full.ack.params._meta[SUB],
+    full.ack.params.notifications
+  );
+  console.log(
+    '06 listen events →',
+    full.events.map((m) => m.method)
+  );
   console.log('06 listen final →', full.final.id, full.final.result.resultType);
 
   // Узкий фильтр: resources/updated не приходит (spec MUST NOT), ack отражает subset.
   const narrow = await subscribe(8, { toolsListChanged: true }, [
     { kind: 'tools-changed' },
     { kind: 'resource-updated', uri: URI },
-    { kind: 'tools-changed' },
+    { kind: 'tools-changed' }
   ]);
-  console.log('06 narrow ack →', narrow.ack.params.notifications, '| events →', narrow.events.map((m) => m.method));
+  console.log(
+    '06 narrow ack →',
+    narrow.ack.params.notifications,
+    '| events →',
+    narrow.events.map((m) => m.method)
+  );
 
   // Отмена: клиент закрыл поток ответа. Ожидание живёт внутри канала → prompt без signal
   // в пользовательском коде (раньше этот случай висел, пока транспорт ждал чужой cleanup).
-  const cancelled = await client.post('subscriptions/listen', { notifications: { toolsListChanged: true } }, { id: 9 });
+  const cancelled = await client.post(
+    'subscriptions/listen',
+    { notifications: { toolsListChanged: true } },
+    { id: 9 }
+  );
   const cs = client.frames(cancelled);
   console.log('06 cancel after →', (await cs.next()).value.method);
   const t0 = Date.now();
@@ -135,7 +170,11 @@ async function subscribe(id: number, filter: Record<string, unknown>, changes: M
   console.log('06 cancel →', Date.now() - t0, 'ms');
 
   // Зеркалирование заголовков: Mcp-Name не совпал с телом → 400 + -32020 HeaderMismatch.
-  const mismatch = await client.post('tools/call', { name: 'Math.count', arguments: { value: 41 } }, { id: 10, headers: { 'mcp-name': 'Math.add' } });
+  const mismatch = await client.post(
+    'tools/call',
+    { name: 'Math.count', arguments: { value: 41 } },
+    { id: 10, headers: { 'mcp-name': 'Math.add' } }
+  );
   console.log('06 header mismatch →', mismatch.status, (await mismatch.json()).error.code);
 
   // Неподдерживаемая версия → 400 + -32022 и список supported.
@@ -152,12 +191,24 @@ async function subscribe(id: number, filter: Record<string, unknown>, changes: M
   console.log('06 unknown method →', unknown.status, (await unknown.json()).error.code);
 
   // GET/DELETE прежних ревизий → 405; Mcp-Session-Id и Last-Event-ID игнорируются.
-  console.log('06 GET/DELETE →', (await client.get({ 'mcp-session-id': 'sess-1' })).status, (await client.del()).status);
+  console.log(
+    '06 GET/DELETE →',
+    (await client.get({ 'mcp-session-id': 'sess-1' })).status,
+    (await client.del()).status
+  );
 
   // Origin present и невалиден → 403 (DNS rebinding, spec MUST).
-  console.log('06 bad origin →', (await client.post('tools/list', {}, { id: 14, headers: { origin: 'https://evil.example' } })).status);
+  console.log(
+    '06 bad origin →',
+    (await client.post('tools/list', {}, { id: 14, headers: { origin: 'https://evil.example' } }))
+      .status
+  );
 
   // Legacy-клиент с initialize → 404 и подсказка: версии + server/discover.
-  const legacy = await client.post('initialize', { protocolVersion: '2025-06-18' }, { id: 15, noMeta: true });
+  const legacy = await client.post(
+    'initialize',
+    { protocolVersion: '2025-06-18' },
+    { id: 15, noMeta: true }
+  );
   console.log('06 legacy initialize →', legacy.status, (await legacy.json()).error.message);
 })();

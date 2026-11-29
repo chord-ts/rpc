@@ -26,8 +26,8 @@ export function serveSpec<T>(document: T): Spec<T> {
     http: {
       async handle() {
         return { status: 200, headers: { 'content-type': 'application/json' }, body, raw: true };
-      },
-    },
+      }
+    }
   };
 }
 
@@ -37,9 +37,14 @@ export function serveHtml(body: string): HttpProtocol {
   return {
     http: {
       async handle() {
-        return { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' }, body, raw: true };
-      },
-    },
+        return {
+          status: 200,
+          headers: { 'content-type': 'text/html; charset=utf-8' },
+          body,
+          raw: true
+        };
+      }
+    }
   };
 }
 
@@ -48,7 +53,10 @@ export const inlineJson = (document: unknown) => JSON.stringify(document).replac
 
 /** Schema converter: из адаптера в compose (core.schemas), fallback generic; opts.jsonSchema —
  * точечный override. $schema снимается при встраивании. */
-export function converter(opts: GenOptions, core: Core<any>): (s: AnySchema, io?: 'input' | 'output') => unknown {
+export function converter(
+  opts: GenOptions,
+  core: Core<any>
+): (s: AnySchema, io?: 'input' | 'output') => unknown {
   const toJson = resolveSchemas(core, opts.jsonSchema).jsonSchema;
   return (s, io) => {
     const out = toJson(s, io);
@@ -64,7 +72,11 @@ export function converter(opts: GenOptions, core: Core<any>): (s: AnySchema, io?
  * `#/$defs/X` ref to `#/components/schemas/<prefix>_X`. Embedded schemas (OpenRPC params/result,
  * OpenAPI parameters) resolve refs against the DOCUMENT root, so local $defs would dangle.
  * The prefix keeps keys unique across methods even when a vendor reuses names like __schema0. */
-export function hoistSchemaDefs(schema: unknown, components: Record<string, unknown>, prefix: string): unknown {
+export function hoistSchemaDefs(
+  schema: unknown,
+  components: Record<string, unknown>,
+  prefix: string
+): unknown {
   let rootRef = false;
   const rewrite = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(rewrite);
@@ -87,7 +99,8 @@ export function hoistSchemaDefs(schema: unknown, components: Record<string, unkn
   };
   if (schema && typeof schema === 'object') {
     const defs = (schema as Record<string, unknown>).$defs as Record<string, unknown> | undefined;
-    if (defs) for (const [key, def] of Object.entries(defs)) components[`${prefix}_${key}`] = rewrite(def);
+    if (defs)
+      for (const [key, def] of Object.entries(defs)) components[`${prefix}_${key}`] = rewrite(def);
   }
   const out = rewrite(schema);
   if (rootRef) components[prefix] = out; // self-recursion resolves through components
@@ -97,9 +110,17 @@ export function hoistSchemaDefs(schema: unknown, components: Record<string, unkn
 export const infoOf = (opts: GenOptions) => opts.info ?? { title: 'Chord RPC', version: '1.0.0' };
 
 const REASON: Record<number, string> = {
-  200: 'OK', 201: 'Created', 202: 'Accepted', 204: 'No Content',
-  400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found',
-  409: 'Conflict', 422: 'Unprocessable Entity', 500: 'Internal Server Error',
+  200: 'OK',
+  201: 'Created',
+  202: 'Accepted',
+  204: 'No Content',
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  409: 'Conflict',
+  422: 'Unprocessable Entity',
+  500: 'Internal Server Error'
 };
 export const reasonPhrase = (status: number) => REASON[status] ?? 'Response';
 

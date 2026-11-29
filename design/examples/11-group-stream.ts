@@ -12,7 +12,10 @@ import { stream, compose } from './helpers/group-stream';
 const docs = new Map<string, Map<string, string>>();
 const docOf = (room: string) => {
   let d = docs.get(room);
-  if (!d) { d = new Map(); docs.set(room, d); }
+  if (!d) {
+    d = new Map();
+    docs.set(room, d);
+  }
   return d;
 };
 
@@ -35,7 +38,7 @@ class Board {
     in: z.object({ room: z.string() }),
     event: BoardEvent,
     group: (i) => i.room, // ключ группы: один канал/продюсер на комнату
-    backpressure: 'reliable', // буфер без потерь; переполнение → disconnect подписчика
+    backpressure: 'reliable' // буфер без потерь; переполнение → disconnect подписчика
   });
   events: typeof Board.$events.fn = async function* ({ room }, signal) {
     // здесь можно деривировать (троттлинг/агрегация/снапшоты); снапшот уже собран в publish

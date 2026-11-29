@@ -60,7 +60,7 @@ export class RPC<T extends IRPC.Schema> implements IRPC.Client<T> {
     this.#format = config?.format ?? {
       parse: (r) => r.json(),
       stringify: (r) => JSON.stringify(r)
-    }
+    };
     this.errorCallback = config?.onError ?? defaultOnError;
     this.cacheStorage = config?.cache ?? defaultCache;
 
@@ -96,7 +96,10 @@ export class RPC<T extends IRPC.Schema> implements IRPC.Client<T> {
   async call<P, R>({ method, params }: IRPC.Call<P>): Promise<R | void> {
     const body = buildRequest({ method, params });
     // TODO handle network error
-    const res = await this.transport({ route: this.endpoint, body, format: this.format }, this.options ?? {});
+    const res = await this.transport(
+      { route: this.endpoint, body, format: this.format },
+      this.options ?? {}
+    );
     if ((res as FailedResponse).error) {
       await this.errorCallback((res as FailedResponse).error, body);
       return;
@@ -149,7 +152,11 @@ export class RPC<T extends IRPC.Schema> implements IRPC.Client<T> {
    * result is extracted from the `Response` object and returned in the array.
    */
   public async batch(...calls: BatchRequest) {
-    const res = (await this.transport({ route: this.endpoint, body: calls, format: this.format })) as BatchResponse;
+    const res = (await this.transport({
+      route: this.endpoint,
+      body: calls,
+      format: this.format
+    })) as BatchResponse;
     return res.map((r, i) => {
       if ((r as FailedResponse)?.error) {
         this.errorCallback((r as FailedResponse).error, calls[i]);
@@ -189,7 +196,10 @@ export class Builder<T> extends Function {
   constructor(rpc: RPC<T>, path: string[] = []) {
     super();
 
-    this.internal = new Set([...Reflect.ownKeys(this.prototype), ...Reflect.ownKeys(this)], ...Reflect.ownKeys(RPC.prototype));
+    this.internal = new Set(
+      [...Reflect.ownKeys(this.prototype), ...Reflect.ownKeys(this)],
+      ...Reflect.ownKeys(RPC.prototype)
+    );
 
     this.path = path;
     this.rpc = rpc;
@@ -210,10 +220,10 @@ export class Builder<T> extends Function {
   }
 
   get(target: Builder<T>, prop: string) {
-    if (this.isInternal(prop) && !this.path.length ) {
+    if (this.isInternal(prop) && !this.path.length) {
       // Handle Builder methods
       return this[prop];
-    } else if (this.rpc.isInternal(prop) && !this.path.length ) {
+    } else if (this.rpc.isInternal(prop) && !this.path.length) {
       // Handle RPC methods
       return this.rpc[prop];
     }

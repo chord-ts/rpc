@@ -21,7 +21,7 @@ test('#3: record body (no properties) is sent flat, not dropped', async () => {
     fetch: async (_url, init) => {
       sent = init as { body?: string };
       return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
-    },
+    }
   });
   await client.Shapes.meta({ a: 1, b: 2 });
   expect(JSON.parse(sent!.body!)).toEqual({ a: 1, b: 2 });
@@ -32,8 +32,8 @@ test('#3: discriminated-union body is sent flat (matches the client types)', asy
     static $create = post('/create', {
       body: z.discriminatedUnion('kind', [
         z.object({ kind: z.literal('circle'), r: z.number() }),
-        z.object({ kind: z.literal('square'), s: z.number() }),
-      ]),
+        z.object({ kind: z.literal('square'), s: z.number() })
+      ])
     });
     create = Shapes.$create(async (input: { kind: string }) => input);
   }
@@ -46,7 +46,7 @@ test('#3: discriminated-union body is sent flat (matches the client types)', asy
     fetch: async (_url, init) => {
       sent = init as { body?: string };
       return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
-    },
+    }
   });
   await client.Shapes.create({ kind: 'circle', r: 1 });
   expect(JSON.parse(sent!.body!)).toEqual({ kind: 'circle', r: 1 });
@@ -60,12 +60,16 @@ test('#13: a 2xx non-envelope body rejects instead of resolving undefined', asyn
   const api = serverJsonrpc(compose({ Math }));
   const foreign = jsonrpc<typeof api>({
     endpoint: 'http://localhost/rpc',
-    fetch: async () => new Response(JSON.stringify({ foo: 1 }), { status: 200, headers: { 'content-type': 'application/json' } }),
+    fetch: async () =>
+      new Response(JSON.stringify({ foo: 1 }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      })
   });
   await expect(foreign.Math.ping()).rejects.toMatchObject({ code: -32700 });
   const empty = jsonrpc<typeof api>({
     endpoint: 'http://localhost/rpc',
-    fetch: async () => new Response('', { status: 200 }),
+    fetch: async () => new Response('', { status: 200 })
   });
   await expect(empty.Math.ping()).rejects.toMatchObject({ code: -32700 });
 });
@@ -82,7 +86,7 @@ test('#13: a WS call after close rejects immediately (no hang)', async () => {
     onMessage() {},
     onClose(h: () => void) {
       closeHandler = h;
-    },
+    }
   };
   const client = jsonrpc<typeof api>({ socket });
   closeHandler!(); // сокет закрыт

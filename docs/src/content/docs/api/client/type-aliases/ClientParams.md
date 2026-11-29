@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "ClientParams"
+title: 'ClientParams'
 ---
 
 > **ClientParams**: `Object`

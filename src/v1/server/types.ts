@@ -96,4 +96,3 @@ export type ModifiedContext<T> = T extends (infer Mw extends (...args: unknown[]
 // export type OutServiceMap<T extends Record<string, RPCService>> = {
 //   [K in keyof T]: T[K] extends Constructor ? InstanceType<T[K]> : T[K];
 // };
-

@@ -1,3 +1,3 @@
 export interface ValidateAdapter {
-  validate(validator, value): {success: boolean, error: Error}
+  validate(validator, value): { success: boolean; error: Error };
 }

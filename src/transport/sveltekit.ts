@@ -28,7 +28,7 @@ async function readBody(request: FetchRequest, format: Format<any>): Promise<unk
 export async function fromSvelteKit(
   binding: HttpProtocol & { format?: Format<any> },
   event: { request: FetchRequest; locals?: unknown },
-  opts: { format?: Format<any>; body?: unknown } = {},
+  opts: { format?: Format<any>; body?: unknown } = {}
 ): Promise<Response> {
   const format = opts.format ?? binding.format ?? json; // эндпоинт — источник формата; opts — override
   let body: unknown;
@@ -41,17 +41,31 @@ export async function fromSvelteKit(
       'message' in binding
         ? { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }
         : { detail: 'Parse error' };
-    return new Response(JSON.stringify(body), { status: 400, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(body), {
+      status: 400,
+      headers: { 'content-type': 'application/json' }
+    });
   }
-  const res = await binding.http.handle({ method: event.request.method, url: event.request.url, body }, event.locals);
+  const res = await binding.http.handle(
+    { method: event.request.method, url: event.request.url, body },
+    event.locals
+  );
   return respond(res, format, event.request.method === 'HEAD');
 }
 
 function respond(res: TransportResponse, format: Format<any>, head = false): Response {
   // HEAD (and 204) carry no body; skip encoding entirely for HEAD.
-  const out = head || res.status === 204 ? null : res.raw ? (res.body as string | Uint8Array | null) : format.encode(res.body);
+  const out =
+    head || res.status === 204
+      ? null
+      : res.raw
+        ? (res.body as string | Uint8Array | null)
+        : format.encode(res.body);
   // FormData: the platform sets multipart/form-data WITH the boundary — a manual content-type
   // header (no boundary) would break parsing. Let the Response constructor derive it.
-  const headers = out instanceof FormData ? { ...res.headers } : { 'content-type': format.contentType, ...res.headers };
+  const headers =
+    out instanceof FormData
+      ? { ...res.headers }
+      : { 'content-type': format.contentType, ...res.headers };
   return new Response(out, { status: res.status, headers });
 }

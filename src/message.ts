@@ -10,6 +10,6 @@ export function messageToHttp(mb: MessageBinding): Binding {
     async handle(req, ctx) {
       const value = await mb.handle(req.body, ctx);
       return value == null ? { status: 204, body: null } : { status: 200, body: value };
-    },
+    }
   };
 }

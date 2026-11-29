@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "Composer"
+title: 'Composer'
 ---
 
 ## Type parameters
@@ -50,7 +50,7 @@ The `config` parameter is an optional argument of type
 
 [server.ts:54](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L54)
 
-***
+---
 
 ### props
 
@@ -105,27 +105,30 @@ or a `BatchResponse` array.
 
 #### Example
 
-__SvelteKit example__
+**SvelteKit example**
+
 ```typescript
 export async function POST(event) {
- return json(await composer.exec(event));
+  return json(await composer.exec(event));
 }
 ```
- __Express example__
+
+**Express example**
+
 ```typescript
-const app = express()
+const app = express();
 app.use(express.json());
 
 app.post('/', async (req, res) => {
- res.send(await composer.exec(req));
-})
+  res.send(await composer.exec(req));
+});
 ```
 
 #### Source
 
 [server.ts:204](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L204)
 
-***
+---
 
 ### getSchema()
 
@@ -152,7 +155,7 @@ a Schema object.
 
 [server.ts:163](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L163)
 
-***
+---
 
 ### use()
 
@@ -166,7 +169,7 @@ The "use" function adds a middleware function to the list of middlewares.
 
 The `middleware` parameter is a function that acts as a middleware.
 It is a function that takes three arguments: `req`, `res`, and `next`. The `req` argument represents
-the request object, the `res` argument represents the response object, and the `next` argument is a 
+the request object, the `res` argument represents the response object, and the `next` argument is a
 callback that should be called to continue the execution of middlewares and procedures.
 
 #### Returns
@@ -178,14 +181,14 @@ callback that should be called to continue the execution of middlewares and proc
 ```typescript
 import { sveltekitMiddleware } from '@chord-ts/rpc/middlewares';
 // ...
-composer.use(sveltekitMiddleware())
+composer.use(sveltekitMiddleware());
 ```
 
 #### Source
 
 [server.ts:151](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L151)
 
-***
+---
 
 ### addMethod()
 
@@ -207,7 +210,7 @@ The parameter `desc` is of type `MethodDescription`.
 
 [server.ts:90](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L90)
 
-***
+---
 
 ### addProp()
 
@@ -231,7 +234,7 @@ The function `addProp` adds a property to a target object and stores it in a map
 
 [server.ts:99](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L99)
 
-***
+---
 
 ### findRequestField()
 
@@ -261,7 +264,7 @@ object.
 
 [server.ts:117](https://github.com/chord-ts/rpc/blob/1be4c49/src/server.ts#L117)
 
-***
+---
 
 ### init()
 
@@ -297,10 +300,10 @@ The `init` function returns an instance of the `Composer` class, casted as `Comp
 
 ```typescript
 export class Say {
- @rpc() // Use decorator to register callable method
- hello(name: string): string {
-   return `Hello, ${name}!`;
- }
+  @rpc() // Use decorator to register callable method
+  hello(name: string): string {
+    return `Hello, ${name}!`;
+  }
 }
 export const composer = Composer.init({ Say: new Say() });
 ```

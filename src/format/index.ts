@@ -8,7 +8,7 @@ export const json: Format<string, JsonWire> = {
   contentType: 'application/json',
   unit: 'text',
   decode: (raw) => JSON.parse(raw),
-  encode: (value) => JSON.stringify(value),
+  encode: (value) => JSON.stringify(value)
 };
 
 /** Native multipart codec. The platform parses the wire (request.formData() / res.formData());
@@ -49,5 +49,5 @@ export const formdata: Format<FormData, FormWire> = {
       else append(k, v);
     }
     return fd;
-  },
+  }
 };
