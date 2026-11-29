@@ -28,9 +28,19 @@ class Lists {
 }
 class Catalog {
   constructor() {}
-  static $getItem = get('/items/{item_id}', { query: z.object({ q: z.string().optional() }), resp: { 200: z.object({ id: z.string(), name: z.string() }) } });
-  getItem: typeof Catalog.$getItem.fn = async ({ item_id, q }) => ({ id: item_id, name: `item ${item_id}${q ? ` (${q})` : ''}` });
-  static $createItem = post('/items', { body: z.object({ name: z.string() }), resp: { 201: z.object({ id: z.string(), name: z.string() }) }, status: 201 });
+  static $getItem = get('/items/{item_id}', {
+    query: z.object({ q: z.string().optional() }),
+    resp: { 200: z.object({ id: z.string(), name: z.string() }) }
+  });
+  getItem: typeof Catalog.$getItem.fn = async ({ item_id, q }) => ({
+    id: item_id,
+    name: `item ${item_id}${q ? ` (${q})` : ''}`
+  });
+  static $createItem = post('/items', {
+    body: z.object({ name: z.string() }),
+    resp: { 201: z.object({ id: z.string(), name: z.string() }) },
+    status: 201
+  });
   createItem: typeof Catalog.$createItem.fn = async ({ name }) => ({ id: 'new', name });
 }
 
@@ -42,17 +52,23 @@ interface DevalueWire extends WireFn {
 const devalue: Format<string, DevalueWire> = {
   contentType: 'application/json',
   unit: 'text',
-  decode: (raw) => JSON.parse(raw, (_k, v) => (v && typeof v === 'object' && typeof v.$date === 'string' ? new Date(v.$date) : v)),
-  encode: (value) => JSON.stringify(value, function (this: Record<string, unknown>, k, v) {
-    const raw = this[k];
-    return raw instanceof Date ? { $date: raw.toISOString() } : v;
-  }),
+  decode: (raw) =>
+    JSON.parse(raw, (_k, v) =>
+      v && typeof v === 'object' && typeof v.$date === 'string' ? new Date(v.$date) : v
+    ),
+  encode: (value) =>
+    JSON.stringify(value, function (this: Record<string, unknown>, k, v) {
+      const raw = this[k];
+      return raw instanceof Date ? { $date: raw.toISOString() } : v;
+    })
 };
 
 const rpcComposer = compose({ Math, Clock, Lists });
 const restComposer = compose({ Catalog });
-const loopback = (POST: (e: { request: Request }) => Promise<Response>) => (input: RequestInfo | URL, init?: RequestInit) =>
-  POST({ request: new Request(input, init) });
+const loopback =
+  (POST: (e: { request: Request }) => Promise<Response>) =>
+  (input: RequestInfo | URL, init?: RequestInit) =>
+    POST({ request: new Request(input, init) });
 
 describe('client jsonrpc', () => {
   const api = bindJsonrpc(rpcComposer);
@@ -95,7 +111,11 @@ describe('client jsonrpc format guard + wire types', () => {
   // эндпоинт объявляет devalue; клиент с тем же форматом → Date переживает провод.
   const api = bindJsonrpc(rpcComposer, { format: devalue });
   const POST = (e: { request: Request }) => fromSvelteKit(api, e);
-  const rpc = jsonrpc<typeof api>({ endpoint: 'http://localhost/rpc', format: devalue, fetch: loopback(POST) });
+  const rpc = jsonrpc<typeof api>({
+    endpoint: 'http://localhost/rpc',
+    format: devalue,
+    fetch: loopback(POST)
+  });
 
   it('matching format preserves Date (wire type Date)', async () => {
     const d = await rpc.Clock.now(undefined);
@@ -106,7 +126,10 @@ describe('client jsonrpc format guard + wire types', () => {
   it('json endpoint → Date becomes string (wire type string)', async () => {
     const apiJson = bindJsonrpc(rpcComposer); // default json
     const POSTjson = (e: { request: Request }) => fromSvelteKit(apiJson, e);
-    const rpcJson = jsonrpc<typeof apiJson>({ endpoint: 'http://localhost/rpc', fetch: loopback(POSTjson) });
+    const rpcJson = jsonrpc<typeof apiJson>({
+      endpoint: 'http://localhost/rpc',
+      fetch: loopback(POSTjson)
+    });
     const j = await rpcJson.Clock.now(undefined);
     expect(typeof j).toBe('string');
     expect(j).toBe('2026-01-01T00:00:00.000Z');
@@ -120,7 +143,10 @@ describe('client rest', () => {
   const rpc = rest<typeof restApi>({ endpoint: 'http://localhost', doc, fetch: loopback(REST) });
 
   it('GET path+query from flat input', async () => {
-    expect(await rpc.Catalog.getItem({ item_id: '42', q: 'foo' })).toEqual({ id: '42', name: 'item 42 (foo)' });
+    expect(await rpc.Catalog.getItem({ item_id: '42', q: 'foo' })).toEqual({
+      id: '42',
+      name: 'item 42 (foo)'
+    });
   });
 
   it('POST body from flat input', async () => {
@@ -128,7 +154,9 @@ describe('client rest', () => {
   });
 
   it('validation error → native throw with HTTP status', async () => {
-    await expect(rpc.Catalog.createItem({ name: 123 } as any)).rejects.toMatchObject({ status: 422 });
+    await expect(rpc.Catalog.createItem({ name: 123 } as any)).rejects.toMatchObject({
+      status: 422
+    });
   });
 });
 
@@ -138,8 +166,12 @@ describe('client jsonrpc over ws', () => {
     // пара loopback-сокетов: client ↔ server
     const clientSock = makeSocket();
     const serverSock = makeSocket();
-    clientSock.send = (d) => { void serverSock.emit(d); };
-    serverSock.send = (d) => { void clientSock.emit(d); };
+    clientSock.send = (d) => {
+      void serverSock.emit(d);
+    };
+    serverSock.send = (d) => {
+      void clientSock.emit(d);
+    };
     serveWs(api, serverSock);
     const rpc = jsonrpc<typeof api>({ socket: clientSock });
     expect(await rpc.Math.add({ a: 2, b: 3 })).toBe(5);
@@ -151,7 +183,11 @@ function makeSocket() {
   let handler: ((data: string | Uint8Array) => void | Promise<void>) | undefined;
   return {
     send(_data: string | Uint8Array) {},
-    onMessage(h: (data: string | Uint8Array) => void | Promise<void>) { handler = h; },
-    emit(data: string | Uint8Array) { return handler?.(data); },
+    onMessage(h: (data: string | Uint8Array) => void | Promise<void>) {
+      handler = h;
+    },
+    emit(data: string | Uint8Array) {
+      return handler?.(data);
+    }
   };
 }

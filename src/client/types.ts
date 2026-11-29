@@ -8,7 +8,13 @@
 
 import type { ServiceMap, MethodKeys } from '../core/types';
 import type { WireFn, ApplyWire, Format, FormatTag } from '../format/types';
-import type { TransportRequest, TransportResponse, ServiceTag, MessageProtocol, HttpProtocol } from '../types';
+import type {
+  TransportRequest,
+  TransportResponse,
+  ServiceTag,
+  MessageProtocol,
+  HttpProtocol
+} from '../types';
 import type { Socket } from '../transport';
 
 // --- Client seam (inverse of Binding): request value ↔ response value ---

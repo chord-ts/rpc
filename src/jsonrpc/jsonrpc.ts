@@ -3,7 +3,13 @@
 // the generated OpenRPC document. mcp (sibling) is a JSON-RPC profile — it imports this model.
 // Public surface of the family: ./index.ts.
 
-import { CoreError, STATUS_ERROR, type Core, type CoreErrorKind, type ServiceMap } from '@/core/types';
+import {
+  CoreError,
+  STATUS_ERROR,
+  type Core,
+  type CoreErrorKind,
+  type ServiceMap
+} from '@/core/types';
 import type { AnySchema, MessageBinding, MessageProtocol, ServiceTag } from '@/types';
 import type { Format, FormatTag, WireFn, JsonWire } from '@/format/types';
 import { json } from '@/format';
@@ -18,7 +24,7 @@ export const ErrorCode = {
   MethodNotFound: -32601,
   InvalidParams: -32602,
   InternalError: -32603,
-  ServerError: -32000,
+  ServerError: -32000
 } as const;
 
 /** JSON-RPC protocol error (native throw): custom codes, data, optional transport status.
@@ -30,7 +36,7 @@ export class RpcError extends Error {
     public code: number,
     message: string,
     public data?: unknown,
-    public status?: number,
+    public status?: number
   ) {
     super(message);
     this.name = 'RpcError';
@@ -61,7 +67,7 @@ export class RpcError extends Error {
 const CORE_CODES: Record<CoreErrorKind, number> = {
   'not-found': ErrorCode.MethodNotFound,
   'invalid-params': ErrorCode.InvalidParams,
-  'invalid-output': ErrorCode.InternalError,
+  'invalid-output': ErrorCode.InternalError
 };
 
 /** Native error → wire ErrorObject: RpcError keeps code/data, CoreError maps kind → code,
@@ -70,7 +76,9 @@ const CORE_CODES: Record<CoreErrorKind, number> = {
  * safe messages. The wire error object has only code/message/data — no transport `status` member. */
 export function toError(e: unknown): ErrorObject {
   if (e instanceof RpcError) {
-    return e.data === undefined ? { code: e.code, message: e.message } : { code: e.code, message: e.message, data: e.data };
+    return e.data === undefined
+      ? { code: e.code, message: e.message }
+      : { code: e.code, message: e.message, data: e.data };
   }
   if (e instanceof CoreError) {
     // invalid-output issues can embed the FULL returned object (e.g. valibot's `input`), including
@@ -89,20 +97,23 @@ export function toError(e: unknown): ErrorObject {
 
 export function toWire(id: RPCId, value: unknown, error?: ErrorObject): RPCResponse {
   // result is a REQUIRED member on success (spec §5); a void handler yields undefined → null.
-  return error ? { jsonrpc: '2.0', id, error } : { jsonrpc: '2.0', id, result: value === undefined ? null : value };
+  return error
+    ? { jsonrpc: '2.0', id, error }
+    : { jsonrpc: '2.0', id, result: value === undefined ? null : value };
 }
 
 // --- Request-structure validation (JSON-RPC 2.0 §4/§5) ---
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => v !== null && typeof v === 'object' && !Array.isArray(v);
 // id MUST be String, Number, or Null (fractional numbers discouraged but not forbidden).
-const isValidId = (v: unknown): v is RPCId => v === null || typeof v === 'string' || typeof v === 'number';
+const isValidId = (v: unknown): v is RPCId =>
+  v === null || typeof v === 'string' || typeof v === 'number';
 // params: chord's wire contract also accepts a bare scalar (convenience over strict §4.2);
 // the shape is validated against the endpoint schema by core, not here.
 const invalidRequest = (id: RPCId): RPCResponse => ({
   jsonrpc: '2.0',
   id,
-  error: { code: ErrorCode.InvalidRequest, message: 'Invalid request' },
+  error: { code: ErrorCode.InvalidRequest, message: 'Invalid request' }
 });
 
 /** JSON-RPC protocol over VALUES: self-addressed (method inside the envelope), so the native
@@ -111,7 +122,14 @@ const invalidRequest = (id: RPCId): RPCResponse => ({
  * Parse errors (raw decode) belong to the adapter. */
 export function jsonrpc<S extends ServiceMap, F extends WireFn = JsonWire>(
   core: Core<S>,
-  opts?: { format?: Format<any, F>; includeRest?: boolean; jsonSchema?: (s: AnySchema, io?: 'input' | 'output') => unknown; info?: { title: string; version: string; description?: string }; maxBatch?: number; concurrency?: number },
+  opts?: {
+    format?: Format<any, F>;
+    includeRest?: boolean;
+    jsonSchema?: (s: AnySchema, io?: 'input' | 'output') => unknown;
+    info?: { title: string; version: string; description?: string };
+    maxBatch?: number;
+    concurrency?: number;
+  }
 ): MessageProtocol & ServiceTag<S> & FormatTag<F> & { format: Format<any, F> } {
   const format = (opts?.format ?? json) as Format<any, F>;
   // Batch DoS guards (on by default): an oversized batch is rejected before any dispatch, and at
@@ -122,7 +140,10 @@ export function jsonrpc<S extends ServiceMap, F extends WireFn = JsonWire>(
   // reachable by name only with explicit includeRest — otherwise a /rpc call would bypass the
   // guards/proxy mounted on the REST route. OpenRPC already lists only fn endpoints.
   const restMethods = new Set(
-    core.endpoints().filter((e) => e.contract?.rest).map((e) => `${e.service}.${e.method}`),
+    core
+      .endpoints()
+      .filter((e) => e.contract?.rest)
+      .map((e) => `${e.service}.${e.method}`)
   );
   let discovery: object | undefined; // lazy, generated once
   // One Request → response (or null for a notification). Structure is validated before dispatch;
@@ -152,7 +173,14 @@ export function jsonrpc<S extends ServiceMap, F extends WireFn = JsonWire>(
       }
       v =
         method === 'rpc.discover'
-          ? await core.run({ ...baseCtx }, async () => (discovery ??= openrpc(core, { jsonSchema: opts?.jsonSchema, info: opts?.info }).document))
+          ? await core.run(
+              { ...baseCtx },
+              async () =>
+                (discovery ??= openrpc(core, {
+                  jsonSchema: opts?.jsonSchema,
+                  info: opts?.info
+                }).document)
+            )
           : await core.call(method, obj.params, { ctx: { ...baseCtx } }); // per-call copy: no ctx leak across batch
     } catch (e) {
       error = toError(e);
@@ -168,11 +196,16 @@ export function jsonrpc<S extends ServiceMap, F extends WireFn = JsonWire>(
       if (isBatch && value.length === 0) return invalidRequest(null);
       // Oversized batch → rejected before any dispatch (zero handler runs), single Invalid Request.
       if (isBatch && value.length > maxBatch) {
-        return { jsonrpc: '2.0', id: null, error: { code: ErrorCode.InvalidRequest, message: 'Batch too large' } };
+        return {
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: ErrorCode.InvalidRequest, message: 'Batch too large' }
+        };
       }
       const items = isBatch ? value : [value];
       // Bounded concurrent dispatch (spec §6 allows any response order); results stay in request
       // order. A worker pool caps in-flight methods at `concurrency` (Infinity → all at once).
+      // oxlint-disable-next-line no-new-array -- fixed-size result slots, filled by index below
       const results: (RPCResponse | null)[] = new Array(items.length);
       let cursor = 0;
       const worker = async (): Promise<void> => {
@@ -186,7 +219,9 @@ export function jsonrpc<S extends ServiceMap, F extends WireFn = JsonWire>(
       // A batch of only notifications gets no response (not an empty array).
       if (isBatch) return out.length ? out : null;
       return out[0] ?? null;
-    },
+    }
   };
-  return { message, http: messageToHttp(message), format } as MessageProtocol & ServiceTag<S> & FormatTag<F> & { format: Format<any, F> };
+  return { message, http: messageToHttp(message), format } as MessageProtocol &
+    ServiceTag<S> &
+    FormatTag<F> & { format: Format<any, F> };
 }

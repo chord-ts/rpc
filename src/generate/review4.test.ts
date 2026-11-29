@@ -31,8 +31,14 @@ test('#15: REST verb hints — POST is destructive, GET is read-only/non-destruc
     name: string;
     annotations: Record<string, boolean>;
   }>;
-  expect(tools.find((t) => t.name === 'R_remove')!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
-  expect(tools.find((t) => t.name === 'R_list')!.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+  expect(tools.find((t) => t.name === 'R_remove')!.annotations).toMatchObject({
+    readOnlyHint: false,
+    destructiveHint: true
+  });
+  expect(tools.find((t) => t.name === 'R_list')!.annotations).toMatchObject({
+    readOnlyHint: true,
+    destructiveHint: false
+  });
 });
 
 test('#15: default tool names use underscore; scalar outputSchema is omitted (must be object)', () => {
@@ -51,7 +57,10 @@ test('#15: default tool names use underscore; scalar outputSchema is omitted (mu
 
 interface Registered {
   name: string;
-  handler: (args: unknown, ctx: { http?: { req?: Request } }) => Promise<{ content: { text: string }[]; isError?: boolean }>;
+  handler: (
+    args: unknown,
+    ctx: { http?: { req?: Request } }
+  ) => Promise<{ content: { text: string }[]; isError?: boolean }>;
 }
 function fakeServer() {
   const registered: Registered[] = [];
@@ -59,7 +68,7 @@ function fakeServer() {
     registered,
     registerTool(name: string, _config: unknown, handler: Registered['handler']) {
       registered.push({ name, handler });
-    },
+    }
   };
 }
 

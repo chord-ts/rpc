@@ -27,7 +27,16 @@
 import { CoreError, ErrorCode, RpcError } from '../../../src';
 import { resolveSchemas, packToolArgs } from '../../../src/schemas';
 import { mcpTools } from '../../../src/mcp';
-import type { AnySchema, Binding, Core, ErrorObject, HttpProtocol, RPCId, RPCRequest, TransportResponse } from '../../../src';
+import type {
+  AnySchema,
+  Binding,
+  Core,
+  ErrorObject,
+  HttpProtocol,
+  RPCId,
+  RPCRequest,
+  TransportResponse
+} from '../../../src';
 import type { HttpRequest } from './http';
 
 export const MCP_VERSION = '2026-07-28';
@@ -83,8 +92,11 @@ type ListenType = keyof ListenFilter;
 const WIRE: Record<McpChange['kind'], { method: string; type: ListenType }> = {
   'tools-changed': { method: 'notifications/tools/list_changed', type: 'toolsListChanged' },
   'prompts-changed': { method: 'notifications/prompts/list_changed', type: 'promptsListChanged' },
-  'resources-changed': { method: 'notifications/resources/list_changed', type: 'resourcesListChanged' },
-  'resource-updated': { method: 'notifications/resources/updated', type: 'resourceSubscriptions' },
+  'resources-changed': {
+    method: 'notifications/resources/list_changed',
+    type: 'resourcesListChanged'
+  },
+  'resource-updated': { method: 'notifications/resources/updated', type: 'resourceSubscriptions' }
 };
 
 // Спека: Mcp-Name обязателен для этих методов (таблица Standard Request Headers).
@@ -95,7 +107,9 @@ function decodeHeader(raw: string): string | undefined {
   const m = BASE64_SENTINEL.exec(raw);
   if (!m) return /^[\t\x20-\x7e]*$/.test(raw) ? raw : undefined;
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)));
+    return new TextDecoder('utf-8', { fatal: true }).decode(
+      Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0))
+    );
   } catch {
     return undefined;
   }
@@ -118,12 +132,19 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
   const cacheScope = opts.cacheScope ?? 'public';
   const allowOrigin = opts.origin ?? ((origin, url) => origin === new URL(url).origin);
   // Обещаем только то, что реально есть: resources — по флагу, prompts не реализованы.
-  const honors: ListenType[] = opts.resources ? ['toolsListChanged', 'resourcesListChanged', 'resourceSubscriptions'] : ['toolsListChanged'];
+  const honors: ListenType[] = opts.resources
+    ? ['toolsListChanged', 'resourcesListChanged', 'resourceSubscriptions']
+    : ['toolsListChanged'];
 
   // --- канал подписчиков: очередь на подписку, fan-out, снятие при отмене ---
   // Один подписчик = один drain-цикл, поэтому один слот wake корректен (в прежнем спайке
   // session-очередь будила только последнего из нескольких читателей — второй голодал).
-  type Subscriber = { agreed: ListenFilter; queue: McpChange[]; wake?: () => void; closed: boolean };
+  type Subscriber = {
+    agreed: ListenFilter;
+    queue: McpChange[];
+    wake?: () => void;
+    closed: boolean;
+  };
   const subs = new Set<Subscriber>();
 
   function publish(change: McpChange): void {
@@ -143,12 +164,19 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
 
   /** Ожидание внутри библиотеки — потому и прерывается по signal без участия пользователя. */
   async function* drain(s: Subscriber, signal: AbortSignal): AsyncIterable<McpChange> {
-    const aborted = new Promise<void>((r) => signal.addEventListener('abort', () => r(), { once: true }));
+    const aborted = new Promise<void>((r) =>
+      signal.addEventListener('abort', () => r(), { once: true })
+    );
     try {
       for (;;) {
         while (s.queue.length) yield s.queue.shift()!;
         if (s.closed || signal.aborted) return;
-        await Promise.race([aborted, new Promise<void>((r) => { s.wake = r; })]);
+        await Promise.race([
+          aborted,
+          new Promise<void>((r) => {
+            s.wake = r;
+          })
+        ]);
       }
     } finally {
       subs.delete(s);
@@ -164,21 +192,31 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
     result: {
       resultType: 'complete',
       _meta: { [SERVER_KEY]: serverInfo },
-      ...(typeof result === 'object' && result !== null ? result : { value: result }),
-    },
+      ...(typeof result === 'object' && result !== null ? result : { value: result })
+    }
   });
   const fail = (id: RPCId, code: number, message: string, status?: number, data?: unknown) => ({
     jsonrpc: '2.0',
     id,
-    error: { code, message, status, data } as ErrorObject,
+    error: { code, message, status, data } as ErrorObject
   });
 
   function wireError(e: unknown): ErrorObject {
-    if (e instanceof RpcError) return { code: e.code, message: e.message, data: e.data, status: e.status };
+    if (e instanceof RpcError)
+      return { code: e.code, message: e.message, data: e.data, status: e.status };
     if (e instanceof CoreError) {
       const code =
-        e.kind === 'not-found' ? ErrorCode.MethodNotFound : e.kind === 'invalid-params' ? ErrorCode.InvalidParams : ErrorCode.InternalError;
-      return { code, message: e.message, data: e.data, status: e.kind === 'not-found' ? 404 : undefined };
+        e.kind === 'not-found'
+          ? ErrorCode.MethodNotFound
+          : e.kind === 'invalid-params'
+            ? ErrorCode.InvalidParams
+            : ErrorCode.InternalError;
+      return {
+        code,
+        message: e.message,
+        data: e.data,
+        status: e.kind === 'not-found' ? 404 : undefined
+      };
     }
     return { code: ErrorCode.InternalError, message: e instanceof Error ? e.message : String(e) };
   }
@@ -197,13 +235,20 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
   function honored(change: McpChange, agreed: ListenFilter): boolean {
     const type = WIRE[change.kind].type;
     if (type === 'resourceSubscriptions') {
-      return change.kind === 'resource-updated' && (agreed.resourceSubscriptions ?? []).includes(change.uri);
+      return (
+        change.kind === 'resource-updated' &&
+        (agreed.resourceSubscriptions ?? []).includes(change.uri)
+      );
     }
     return agreed[type] === true;
   }
 
   /** Ответ на subscriptions/listen — ПОТОК. Адаптер увидит AsyncIterable в body и откроет SSE. */
-  async function* listen(id: RPCId, filter: ListenFilter, signal: AbortSignal): AsyncIterable<unknown> {
+  async function* listen(
+    id: RPCId,
+    filter: ListenFilter,
+    signal: AbortSignal
+  ): AsyncIterable<unknown> {
     const agreed = agree(filter);
     const sub: Subscriber = { agreed, queue: [], closed: false };
     subs.add(sub);
@@ -211,7 +256,7 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
       yield {
         jsonrpc: '2.0',
         method: 'notifications/subscriptions/acknowledged',
-        params: { _meta: { [SUB_KEY]: id }, notifications: agreed },
+        params: { _meta: { [SUB_KEY]: id }, notifications: agreed }
       };
       for await (const change of drain(sub, signal)) {
         if (signal.aborted) return; // клиент ушёл: финальный ответ не шлём
@@ -220,8 +265,8 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
           method: WIRE[change.kind].method,
           params: {
             ...(change.kind === 'resource-updated' ? { uri: change.uri } : {}),
-            _meta: { [SUB_KEY]: id },
-          },
+            _meta: { [SUB_KEY]: id }
+          }
         };
       }
       if (signal.aborted) return;
@@ -234,19 +279,33 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
 
   // --- индекс реестра: MCP-имена плоские, chord адресует Service.method ---
   // kind различается meta-полями декларации: mcp.resource / mcp.prompt / иначе тул.
-  type ResourceMeta = { name: string; uri?: string; uriTemplate?: string; title?: string; mimeType?: string };
-  type PromptMeta = { name: string; title?: string; arguments?: { name: string; description?: string; required?: boolean }[] };
+  type ResourceMeta = {
+    name: string;
+    uri?: string;
+    uriTemplate?: string;
+    title?: string;
+    mimeType?: string;
+  };
+  type PromptMeta = {
+    name: string;
+    title?: string;
+    arguments?: { name: string; description?: string; required?: boolean }[];
+  };
   type Meta = { name?: string; resource?: ResourceMeta; prompt?: PromptMeta };
-  const metaOf = (e: { contract: unknown }): Meta => ((e.contract as { mcp?: Meta } | null)?.mcp ?? {}) as Meta;
+  const metaOf = (e: { contract: unknown }): Meta =>
+    ((e.contract as { mcp?: Meta } | null)?.mcp ?? {}) as Meta;
   const registryName = (e: { service: string; method: string }) => `${e.service}.${e.method}`;
   const declared = () => core.endpoints().filter((e) => e.contract && !e.contract.event);
   const toolEndpoints = () => declared().filter((e) => !metaOf(e).resource && !metaOf(e).prompt);
   const resourceEndpoints = () => declared().filter((e) => metaOf(e).resource);
   const promptEndpoints = () => declared().filter((e) => metaOf(e).prompt);
-  const toolName = (e: { service: string; method: string; contract: unknown }) => metaOf(e).name ?? registryName(e);
+  const toolName = (e: { service: string; method: string; contract: unknown }) =>
+    metaOf(e).name ?? registryName(e);
 
   const templateMatch = (uriTemplate: string, uri: string): boolean => {
-    const re = new RegExp(`^${uriTemplate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{[^}]+\\\}/g, '[^/]+')}$`);
+    const re = new RegExp(
+      `^${uriTemplate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\{[^}]+\\\}/g, '[^/]+')}$`
+    );
     return re.test(uri);
   };
 
@@ -254,7 +313,10 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
    * Иначе значение сериализуется в text-блок. Эвристика по форме content — вопрос формы. */
   function callToolResult(v: unknown): Record<string, unknown> {
     const content = (v as { content?: unknown } | null)?.content;
-    if (Array.isArray(content) && content.every((b) => typeof (b as { type?: unknown })?.type === 'string')) {
+    if (
+      Array.isArray(content) &&
+      content.every((b) => typeof (b as { type?: unknown })?.type === 'string')
+    ) {
       return v as Record<string, unknown>;
     }
     return { content: [{ type: 'text', text: JSON.stringify(v) }] };
@@ -270,11 +332,11 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
             tools: {},
             ...(opts.resources || resourceEndpoints().length ? { resources: {} } : {}),
             ...(promptEndpoints().length ? { prompts: {} } : {}),
-            completions: {},
+            completions: {}
           },
           instructions: opts.instructions,
           ttlMs,
-          cacheScope,
+          cacheScope
         });
       }
 
@@ -284,17 +346,30 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
         const toolsCore = { ...core, schemas, endpoints: () => toolEndpoints() };
         const listed = mcpTools(toolsCore as Core<any>).document.tools as { name: string }[];
         const names = new Map(toolEndpoints().map((e) => [registryName(e), toolName(e)]));
-        return ok(id, { tools: listed.map((t) => ({ ...t, name: names.get(t.name) ?? t.name })), ttlMs, cacheScope });
+        return ok(id, {
+          tools: listed.map((t) => ({ ...t, name: names.get(t.name) ?? t.name })),
+          ttlMs,
+          cacheScope
+        });
       }
 
       if (msg.method === 'tools/call') {
         const target = toolEndpoints().find((e) => toolName(e) === params.name);
-        const args = target?.contract ? packToolArgs(target.contract, params.arguments, toJson) : params.arguments;
+        const args = target?.contract
+          ? packToolArgs(target.contract, params.arguments, toJson)
+          : params.arguments;
         try {
-          const v = await core.call(target ? registryName(target) : (params.name as string), args ?? {}, { ctx });
+          const v = await core.call(
+            target ? registryName(target) : (params.name as string),
+            args ?? {},
+            { ctx }
+          );
           return ok(id, { ...callToolResult(v), isError: false });
         } catch (e) {
-          return ok(id, { content: [{ type: 'text', text: e instanceof Error ? e.message : String(e) }], isError: true });
+          return ok(id, {
+            content: [{ type: 'text', text: e instanceof Error ? e.message : String(e) }],
+            isError: true
+          });
         }
       }
 
@@ -303,7 +378,13 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
           .filter((e) => metaOf(e).resource?.uri)
           .map((e) => {
             const r = metaOf(e).resource!;
-            return { uri: r.uri, name: r.name, title: r.title, description: e.contract?.desc, mimeType: r.mimeType };
+            return {
+              uri: r.uri,
+              name: r.name,
+              title: r.title,
+              description: e.contract?.desc,
+              mimeType: r.mimeType
+            };
           });
         return ok(id, { resources, ttlMs, cacheScope });
       }
@@ -313,7 +394,13 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
           .filter((e) => metaOf(e).resource?.uriTemplate)
           .map((e) => {
             const r = metaOf(e).resource!;
-            return { uriTemplate: r.uriTemplate, name: r.name, title: r.title, description: e.contract?.desc, mimeType: r.mimeType };
+            return {
+              uriTemplate: r.uriTemplate,
+              name: r.name,
+              title: r.title,
+              description: e.contract?.desc,
+              mimeType: r.mimeType
+            };
           });
         return ok(id, { resourceTemplates, ttlMs, cacheScope });
       }
@@ -325,22 +412,41 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
           return r.uri === uri || (r.uriTemplate ? templateMatch(r.uriTemplate, uri) : false);
         });
         // SEP-2164: resource not found → -32602 (Invalid Params) + data.uri, не -32601.
-        if (!target) return fail(id, ErrorCode.InvalidParams, `Resource not found: ${uri}`, undefined, { uri });
+        if (!target)
+          return fail(id, ErrorCode.InvalidParams, `Resource not found: ${uri}`, undefined, {
+            uri
+          });
         // CacheableResult обязателен и на resources/read, не только на list (SEP-2549).
-        return ok(id, { ...(await core.call(registryName(target), { uri }, { ctx }) as object), ttlMs, cacheScope });
+        return ok(id, {
+          ...((await core.call(registryName(target), { uri }, { ctx })) as object),
+          ttlMs,
+          cacheScope
+        });
       }
 
       if (msg.method === 'prompts/list') {
         const prompts = promptEndpoints().map((e) => {
           const p = metaOf(e).prompt!;
-          return { name: p.name, title: p.title, description: e.contract?.desc, arguments: p.arguments };
+          return {
+            name: p.name,
+            title: p.title,
+            description: e.contract?.desc,
+            arguments: p.arguments
+          };
         });
         return ok(id, { prompts, ttlMs, cacheScope });
       }
 
       if (msg.method === 'prompts/get') {
         const target = promptEndpoints().find((e) => metaOf(e).prompt!.name === params.name);
-        if (!target) return fail(id, ErrorCode.InvalidParams, `Prompt not found: ${String(params.name)}`, undefined, { name: params.name });
+        if (!target)
+          return fail(
+            id,
+            ErrorCode.InvalidParams,
+            `Prompt not found: ${String(params.name)}`,
+            undefined,
+            { name: params.name }
+          );
         return ok(id, await core.call(registryName(target), params.arguments ?? {}, { ctx }));
       }
 
@@ -370,7 +476,8 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
     }
     const method = headers['mcp-method'];
     if (method == null) return 'Missing required header Mcp-Method';
-    if (method !== msg.method) return `Header mismatch: Mcp-Method '${method}' does not match body '${msg.method}'`;
+    if (method !== msg.method)
+      return `Header mismatch: Mcp-Method '${method}' does not match body '${msg.method}'`;
 
     if (NAME_METHODS.has(msg.method)) {
       const raw = headers['mcp-name'];
@@ -378,18 +485,30 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
       const name = decodeHeader(raw);
       if (name === undefined) return 'Malformed Mcp-Name header value';
       const expected = params.name ?? params.uri;
-      if (name !== expected) return `Header mismatch: Mcp-Name '${name}' does not match body '${String(expected)}'`;
+      if (name !== expected)
+        return `Header mismatch: Mcp-Name '${name}' does not match body '${String(expected)}'`;
     }
     // Mcp-Param-*: кодировка/символы. Полная сверка требует x-mcp-header из inputSchema — открыто.
     for (const [key, raw] of Object.entries(headers)) {
-      if (key.startsWith('mcp-param-') && decodeHeader(raw) === undefined) return `Malformed ${key} header value`;
+      if (key.startsWith('mcp-param-') && decodeHeader(raw) === undefined)
+        return `Malformed ${key} header value`;
     }
     return undefined;
   }
 
-  const err = (status: number, id: unknown, code: number, message: string, data?: unknown): TransportResponse => ({
+  const err = (
+    status: number,
+    id: unknown,
+    code: number,
+    message: string,
+    data?: unknown
+  ): TransportResponse => ({
     status,
-    body: { jsonrpc: '2.0', id: id ?? null, error: { code, message, ...(data === undefined ? {} : { data }) } },
+    body: {
+      jsonrpc: '2.0',
+      id: id ?? null,
+      error: { code, message, ...(data === undefined ? {} : { data }) }
+    }
   });
 
   // --- http-проекция: её и берёт generic fromSvelteKit ---
@@ -399,17 +518,36 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
       const headers = req.headers ?? {};
 
       // Один POST-эндпоинт. GET/DELETE прежних ревизий → 405; сессии/Last-Event-ID игнорируем.
-      if (req.method !== 'POST') return err(405, null, ErrorCode.InvalidRequest, 'Method not allowed: the MCP endpoint accepts POST only');
+      if (req.method !== 'POST')
+        return err(
+          405,
+          null,
+          ErrorCode.InvalidRequest,
+          'Method not allowed: the MCP endpoint accepts POST only'
+        );
       const origin = headers['origin'];
-      if (origin && !allowOrigin(origin, req.url)) return err(403, null, ErrorCode.InvalidRequest, 'Forbidden origin');
+      if (origin && !allowOrigin(origin, req.url))
+        return err(403, null, ErrorCode.InvalidRequest, 'Forbidden origin');
 
       const body = req.body;
       if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-        return err(400, null, ErrorCode.InvalidRequest, 'Invalid request: a single JSON-RPC message is required');
+        return err(
+          400,
+          null,
+          ErrorCode.InvalidRequest,
+          'Invalid request: a single JSON-RPC message is required'
+        );
       }
       const msg = body as RPCRequest;
-      if (typeof msg.method !== 'string') return err(400, null, ErrorCode.InvalidRequest, 'Invalid request: method is required');
-      if ('result' in msg || 'error' in msg) return err(400, null, ErrorCode.InvalidRequest, 'Invalid request: clients must not send responses');
+      if (typeof msg.method !== 'string')
+        return err(400, null, ErrorCode.InvalidRequest, 'Invalid request: method is required');
+      if ('result' in msg || 'error' in msg)
+        return err(
+          400,
+          null,
+          ErrorCode.InvalidRequest,
+          'Invalid request: clients must not send responses'
+        );
 
       const mismatch = headerMismatch(headers, msg);
       if (mismatch) return err(400, msg.id, McpCode.HeaderMismatch, mismatch);
@@ -420,13 +558,27 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
 
       // Legacy-клиент: initialize удалён. spec SHOULD — назвать поддерживаемые версии.
       if (msg.method === 'initialize') {
-        return err(404, id, ErrorCode.MethodNotFound, `initialize was removed in ${MCP_VERSION}; supported: ${supported.join(', ')} — call server/discover`);
+        return err(
+          404,
+          id,
+          ErrorCode.MethodNotFound,
+          `initialize was removed in ${MCP_VERSION}; supported: ${supported.join(', ')} — call server/discover`
+        );
       }
       const missing = [VERSION_KEY, CAPS_KEY].filter((k) => meta[k] === undefined);
-      if (missing.length) return err(400, id, ErrorCode.InvalidParams, `Missing required _meta: ${missing.join(', ')}`);
+      if (missing.length)
+        return err(
+          400,
+          id,
+          ErrorCode.InvalidParams,
+          `Missing required _meta: ${missing.join(', ')}`
+        );
       const requested = meta[VERSION_KEY] as string;
       if (!supported.includes(requested)) {
-        return err(400, id, McpCode.UnsupportedVersion, 'Unsupported protocol version', { supported, requested });
+        return err(400, id, McpCode.UnsupportedVersion, 'Unsupported protocol version', {
+          supported,
+          requested
+        });
       }
       if (id == null) return { status: 202, body: null }; // notification → 202 без тела
 
@@ -442,7 +594,7 @@ export function mcp(core: Core<any>, opts: McpOptions = {}): McpEndpoint {
         return { status, body: { ...value, error: wire } };
       }
       return { status: 200, body: value };
-    },
+    }
   };
 
   return { http, publish, close };

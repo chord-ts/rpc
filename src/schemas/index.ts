@@ -12,7 +12,10 @@ const std = (s: AnySchema) =>
 /** Разрешает адаптер схемы: зарегистрированный (core.schemas) или generic default, с точечным
  * override конвертера JSON Schema. Генераторы/биндинги читают core.schemas — override встроен сюда,
  * а не протаскивается вручную через { jsonSchema } в каждый вызов. */
-export function resolveSchemas(core: Core<any>, override?: (s: AnySchema, io?: 'input' | 'output') => unknown): SchemaAdapter {
+export function resolveSchemas(
+  core: Core<any>,
+  override?: (s: AnySchema, io?: 'input' | 'output') => unknown
+): SchemaAdapter {
   const base = core.schemas ?? defaultSchemas;
   return override ? { ...base, jsonSchema: override } : base;
 }
@@ -30,10 +33,12 @@ export const defaultSchemas: SchemaAdapter = {
         input: (o: { target: string }) => unknown;
         output: (o: { target: string }) => unknown;
       };
-      return io === 'input' ? conv.input({ target: 'draft-2020-12' }) : conv.output({ target: 'draft-2020-12' });
+      return io === 'input'
+        ? conv.input({ target: 'draft-2020-12' })
+        : conv.output({ target: 'draft-2020-12' });
     }
     return {};
-  },
+  }
 };
 
 // --- Generic ~standard билдеры плоских схем (для flatToolSchema) ---
@@ -47,8 +52,8 @@ export function wrapScalar(s: AnySchema): AnySchema {
       async validate(value) {
         const r = await s['~standard'].validate((value as { value?: unknown })?.value);
         return 'issues' in r ? r : { value: { value: r.value } };
-      },
-    },
+      }
+    }
   };
 }
 
@@ -77,8 +82,8 @@ export function flatObject(parts: AnySchema[], extra: Record<string, AnySchema>)
           else merged[name] = r.value;
         }
         return issues.length > 0 ? { issues } : { value: merged };
-      },
-    },
+      }
+    }
   };
 }
 
@@ -88,8 +93,9 @@ export function stringSchema(): AnySchema {
     '~standard': {
       version: 1,
       vendor: 'chord',
-      validate: (v) => (typeof v === 'string' ? { value: v } : { issues: [{ message: 'expected string' }] }),
-    },
+      validate: (v) =>
+        typeof v === 'string' ? { value: v } : { issues: [{ message: 'expected string' }] }
+    }
   };
 }
 
@@ -108,8 +114,8 @@ function bodySlotSchema(s: AnySchema): AnySchema {
       async validate(value) {
         const r = await s['~standard'].validate((value as { body?: unknown })?.body);
         return 'issues' in r ? r : { value: { body: r.value } };
-      },
-    },
+      }
+    }
   };
 }
 
@@ -117,19 +123,25 @@ function bodySlotSchema(s: AnySchema): AnySchema {
  * fn: object как есть, скаляр → { value: T }. REST: path/query/body части + auto-path из шаблона. */
 export function flatToolJson(
   contract: { in: AnySchema } & Record<string, unknown>,
-  toJson: (s: AnySchema) => unknown,
+  toJson: (s: AnySchema) => unknown
 ): Record<string, unknown> {
   const rest = contract.rest as { endpoint: string } | undefined;
   if (!rest) {
     const json = toJson(contract.in) as { type?: string };
-    return json.type === 'object' ? json : { type: 'object', properties: { value: json }, required: ['value'] };
+    return json.type === 'object'
+      ? json
+      : { type: 'object', properties: { value: json }, required: ['value'] };
   }
   const properties: Record<string, unknown> = {};
   const required: string[] = [];
   for (const part of ['path', 'query', 'body'] as const) {
     const s = contract[part] as AnySchema | undefined;
     if (!s) continue;
-    const pj = toJson(s) as { properties?: Record<string, unknown>; required?: string[]; type?: string };
+    const pj = toJson(s) as {
+      properties?: Record<string, unknown>;
+      required?: string[];
+      type?: string;
+    };
     if (part === 'body' && nonObjectBody(pj)) {
       properties.body = pj;
       required.push('body');
@@ -155,7 +167,7 @@ export function flatToolJson(
  * tools/list падает на непредставимых полях); скаляр → { value: T }. REST: части + auto-path. */
 export function flatToolSchema(
   contract: { in: AnySchema } & Record<string, unknown>,
-  schemas: SchemaAdapter,
+  schemas: SchemaAdapter
 ): AnySchema {
   const toJson = (s: AnySchema) => schemas.jsonSchema(s, 'input');
   const json = flatToolJson(contract, toJson);
@@ -200,8 +212,8 @@ export function withJsonSchema(base: AnySchema, json: Record<string, unknown>): 
         const r = await base['~standard'].validate(value);
         return 'issues' in r ? r : { value };
       },
-      jsonSchema: { input: () => json, output: () => json },
-    },
+      jsonSchema: { input: () => json, output: () => json }
+    }
   };
 }
 
@@ -210,12 +222,14 @@ export function withJsonSchema(base: AnySchema, json: Record<string, unknown>): 
 export function packToolArgs(
   contract: { in: AnySchema; rest?: unknown } & Record<string, unknown>,
   args: unknown,
-  toJson: (s: AnySchema) => unknown,
+  toJson: (s: AnySchema) => unknown
 ): unknown {
   if (contract.rest) {
     const flat = (args ?? {}) as Record<string, unknown>;
     const bodySchema = contract.body as AnySchema | undefined;
-    const whole = bodySchema !== undefined && nonObjectBody(toJson(bodySchema) as { type?: string; properties?: unknown });
+    const whole =
+      bodySchema !== undefined &&
+      nonObjectBody(toJson(bodySchema) as { type?: string; properties?: unknown });
     return { path: flat, query: flat, body: whole ? flat.body : flat };
   }
   const rawIn = toJson(contract.in) as { type?: string };

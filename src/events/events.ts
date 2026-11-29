@@ -11,7 +11,7 @@ export function events(core: Core<any>): StreamProtocol {
       handle(value, ctx, signal) {
         const req = (value ?? {}) as { method: string; params?: unknown };
         return core.stream(req.method, req.params, { ctx, signal });
-      },
-    },
+      }
+    }
   };
 }

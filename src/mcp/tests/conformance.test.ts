@@ -42,30 +42,36 @@ function referee(args: string[]): Promise<{ code: number; stdout: string; stderr
 }
 
 describe(`MCP conformance · официальный рефери · frozen ${REQUIREMENTS}`, () => {
-  it(
-    'прогоняет требуемые спекой сценарии против chord endpoint',
-    async () => {
-      const out = mkdtempSync(join(tmpdir(), 'chord-mcp-conformance-'));
-      const args = ['server', '--url', server!.url, '--requirements', REQUIREMENTS, '--timeout', '8000', '-o', out];
-      if (!REPORT_ONLY && existsSync(BASELINE)) args.push('--expected-failures', BASELINE);
+  it('прогоняет требуемые спекой сценарии против chord endpoint', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'chord-mcp-conformance-'));
+    const args = [
+      'server',
+      '--url',
+      server!.url,
+      '--requirements',
+      REQUIREMENTS,
+      '--timeout',
+      '8000',
+      '-o',
+      out
+    ];
+    if (!REPORT_ONLY && existsSync(BASELINE)) args.push('--expected-failures', BASELINE);
 
-      const run = await referee(args);
-      console.log(run.stdout);
-      if (run.stderr.trim()) console.error(run.stderr);
-      console.log('[conformance] результаты:', out, readdirSync(out).join(', '));
-      for (const file of readdirSync(out)) {
-        if (!file.endsWith('.json')) continue;
-        const parsed = JSON.parse(readFileSync(join(out, file), 'utf8'));
-        console.log(`[conformance] ${file}:`, JSON.stringify(parsed).slice(0, 4000));
-      }
-      rmSync(out, { recursive: true, force: true }); // не оставляем отчёт в /tmp
+    const run = await referee(args);
+    console.log(run.stdout);
+    if (run.stderr.trim()) console.error(run.stderr);
+    console.log('[conformance] результаты:', out, readdirSync(out).join(', '));
+    for (const file of readdirSync(out)) {
+      if (!file.endsWith('.json')) continue;
+      const parsed = JSON.parse(readFileSync(join(out, file), 'utf8'));
+      console.log(`[conformance] ${file}:`, JSON.stringify(parsed).slice(0, 4000));
+    }
+    rmSync(out, { recursive: true, force: true }); // не оставляем отчёт в /tmp
 
-      if (REPORT_ONLY) {
-        expect(run.stdout.length + run.stderr.length).toBeGreaterThan(0);
-        return;
-      }
-      expect(run.code, `рефери завершился с кодом ${run.code}`).toBe(0);
-    },
-    900_000,
-  );
+    if (REPORT_ONLY) {
+      expect(run.stdout.length + run.stderr.length).toBeGreaterThan(0);
+      return;
+    }
+    expect(run.code, `рефери завершился с кодом ${run.code}`).toBe(0);
+  }, 900_000);
 });

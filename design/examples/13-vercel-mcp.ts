@@ -26,7 +26,8 @@ import { compose } from '../../src';
 import { ZodAdapter } from '../../src/schemas/zod';
 import { fn, registerMcpTools } from '../../src/mcp/vercel'; // dep-free лист: fn с mcp.result из out + регистрация
 
-const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+const PNG_1x1 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M8AAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
 
 class Media {
   // image-тул: обработчик чистый доменный (переиспользуется в REST/jsonrpc), MCP-content — пост-обработчиком.
@@ -39,14 +40,19 @@ class Media {
       desc: 'MCP description wins', // приоритет mcp над нейтральной desc
       annotations: { readOnlyHint: true },
       // value типизирован из out: { png: string; mime: string } — без кастов; возврат проверяется.
-      result: (v) => ({ content: [{ type: 'image', data: v.png, mimeType: v.mime }] }),
-    },
+      result: (v) => ({ content: [{ type: 'image', data: v.png, mimeType: v.mime }] })
+    }
   });
   avatar: typeof Media.$avatar.fn = async ({ id }) => ({ png: PNG_1x1, mime: 'image/png' });
 
   // scalar-тул: unified flatToolSchema оборачивает скаляр в { value } (inputSchema object-формы),
   // packToolArgs распаковывает обратно. Тот же единый метод схемы, что и для object-тула.
-  static $double = fn({ in: z.number(), out: z.number(), summary: 'Удвоение', mcp: { title: 'Double', desc: 'Умножает на 2' } });
+  static $double = fn({
+    in: z.number(),
+    out: z.number(),
+    summary: 'Удвоение',
+    mcp: { title: 'Double', desc: 'Умножает на 2' }
+  });
   double: typeof Media.$double.fn = async (n) => n * 2;
 
   // Без mcp-кармана → НЕ MCP-тул (opt-in): остаётся jsonrpc-эндпоинтом, в tools/list не попадает.
@@ -56,7 +62,11 @@ class Media {
 
 // Прувы строгости (compile-time, решение 2): value типизирован из out, возврат проверяется.
 // @ts-expect-error — v: string (из out), v.png не существует (value не any)
-fn({ in: z.string(), out: z.string(), mcp: { result: (v) => ({ content: [{ type: 'text', text: v.png }] }) } });
+fn({
+  in: z.string(),
+  out: z.string(),
+  mcp: { result: (v) => ({ content: [{ type: 'text', text: v.png }] }) }
+});
 // @ts-expect-error — возврат не-McpToolResult отклоняется (проверка return на выход)
 fn({ in: z.string(), out: z.string(), mcp: { result: (v) => ({ wrong: v }) } });
 
@@ -65,13 +75,18 @@ const composer = compose({ Media }, { schemas: new ZodAdapter() });
 // Пользователь владеет транспортом: сам зовёт createMcpHandler, chord регистрирует тулы на server.
 const handler = createMcpHandler(
   (server) => {
-    registerMcpTools(server, composer, { ctx: (req) => ({ user: req.headers.get('x-user') ?? 'anon' }) });
+    registerMcpTools(server, composer, {
+      ctx: (req) => ({ user: req.headers.get('x-user') ?? 'anon' })
+    });
     // Свои тулы — рядом, в том же initialize (отдельный хук не нужен):
     server.registerTool('ping', { description: 'Health check (вне composer)' }, async () => ({
-      content: [{ type: 'text' as const, text: 'pong' }],
+      content: [{ type: 'text' as const, text: 'pong' }]
     }));
   },
-  { serverInfo: { name: 'chord-media', version: '2.0.0' }, instructions: 'Media tools over MCP 2026-07-28 via mcp-handler' },
+  {
+    serverInfo: { name: 'chord-media', version: '2.0.0' },
+    instructions: 'Media tools over MCP 2026-07-28 via mcp-handler'
+  }
 );
 
 // SvelteKit: src/routes/mcp/+server.ts. Next.js: export { handler as GET, handler as POST }.
@@ -113,14 +128,25 @@ const client = mcpDemoClient((event) => handler(event.request));
 
   // tools/list: mcp-описанные (Media.avatar object, Media.double scalar) + ping; Media.echo без mcp — исключён.
   const list = await client.json('tools/list', {}, { id: 2 });
-  console.log('13 tools/list →', (list.result?.tools ?? []).map((t: any) => t.name));
+  console.log(
+    '13 tools/list →',
+    (list.result?.tools ?? []).map((t: any) => t.name)
+  );
 
   // tools/call avatar → mcp.result: image-блок (не JSON.stringify).
-  const avatar = await client.json('tools/call', { name: 'Media.avatar', arguments: { id: '1' } }, { id: 3 });
+  const avatar = await client.json(
+    'tools/call',
+    { name: 'Media.avatar', arguments: { id: '1' } },
+    { id: 3 }
+  );
   console.log('13 avatar →', JSON.stringify(avatar.result?.content ?? avatar).slice(0, 200));
 
   // tools/call double (scalar) → unified-схема { value }: аргумент value, возврат default text-обёртка.
-  const double = await client.json('tools/call', { name: 'Media.double', arguments: { value: 21 } }, { id: 6 });
+  const double = await client.json(
+    'tools/call',
+    { name: 'Media.double', arguments: { value: 21 } },
+    { id: 6 }
+  );
   console.log('13 double →', JSON.stringify(double.result?.content ?? double).slice(0, 120));
 
   // tools/call ping → пользовательский тул из хука server.
@@ -128,6 +154,10 @@ const client = mcpDemoClient((event) => handler(event.request));
   console.log('13 ping →', JSON.stringify(ping.result?.content ?? ping).slice(0, 120));
 
   // Media.echo без mcp → не тул: tools/call даёт ошибку (метод не найден).
-  const echo = await client.json('tools/call', { name: 'Media.echo', arguments: { value: 'hi' } }, { id: 5 });
+  const echo = await client.json(
+    'tools/call',
+    { name: 'Media.echo', arguments: { value: 'hi' } },
+    { id: 5 }
+  );
   console.log('13 echo (не тул) →', JSON.stringify(echo.error ?? echo.result).slice(0, 120));
 })();

@@ -22,21 +22,21 @@ compile-checked против `src` и прогнаны живьём.
 
 ## Прогрессия
 
-| # | Файл | Уровень | Что показывает |
-|---|---|---|---|
-| 01 | [`01-rpc-basic.ts`](./01-rpc-basic.ts) | базовый | fn → compose → jsonrpc → транспорт, default json |
-| 02 | [`02-rest-basic.ts`](./02-rest-basic.ts) | базовый | get/post, resp-карта статусов, docs-binding'и (openapi/swagger) на GET |
-| 03 | [`03-multiprotocol.ts`](./03-multiprotocol.ts) | расширенный | один compose → rest + jsonrpc + mcp + agentTools |
-| 04 | [`04-formats.ts`](./04-formats.ts) | расширенный | format-ручка: json → devalue/msgpack, formdata, раннее тело |
-| 05 | [`05-websocket.ts`](./05-websocket.ts) | продвинутый | WS через message-шов (src): фреймы, notification, batch, format-ручка |
-| 06 | [`06-mcp-sse.ts`](./06-mcp-sse.ts) | продвинутый | MCP 2026-07-28: POST-only, SSE-ответ на запрос, subscriptions/listen |
-| 07 | [`07-stream.ts`](./07-stream.ts) | продвинутый | stream-глагол (src): async-генератор, отмена, нативные ошибки |
-| 08 | [`08-capnweb.ts`](./08-capnweb.ts) | продвинутый | Cap'n Web: pipelining, capabilities по ссылке |
-| 09 | [`09-protocol-bindings.ts`](./09-protocol-bindings.ts) | продвинутый | Binding на уровне адаптера (src): проекции, мост скрыт |
-| 10 | [`10-stream-projection.ts`](./10-stream-projection.ts) | продвинутый | аддитивность проекций (src): stream-модель без правок старого кода |
-| 11 | [`11-group-stream.ts`](./11-group-stream.ts) | продвинутый | group/broadcast-стрим (спайк): CRDT-доска, fan-out, refcount, backpressure |
-| 12 | [`12-client.ts`](./12-client.ts) | продвинутый | типизированный клиент (src/client): jsonrpc/rest конструкторы, формат-гард, wire-типы возврата |
-| 13 | [`13-vercel-mcp.ts`](./13-vercel-mcp.ts) | продвинутый | мост chord → mcp-handler: официальный MCP 2026-07-28 + транспорт, chord = реестр/DI/валидация |
+| #   | Файл                                                   | Уровень     | Что показывает                                                                                 |
+| --- | ------------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------- |
+| 01  | [`01-rpc-basic.ts`](./01-rpc-basic.ts)                 | базовый     | fn → compose → jsonrpc → транспорт, default json                                               |
+| 02  | [`02-rest-basic.ts`](./02-rest-basic.ts)               | базовый     | get/post, resp-карта статусов, docs-binding'и (openapi/swagger) на GET                         |
+| 03  | [`03-multiprotocol.ts`](./03-multiprotocol.ts)         | расширенный | один compose → rest + jsonrpc + mcp + agentTools                                               |
+| 04  | [`04-formats.ts`](./04-formats.ts)                     | расширенный | format-ручка: json → devalue/msgpack, formdata, раннее тело                                    |
+| 05  | [`05-websocket.ts`](./05-websocket.ts)                 | продвинутый | WS через message-шов (src): фреймы, notification, batch, format-ручка                          |
+| 06  | [`06-mcp-sse.ts`](./06-mcp-sse.ts)                     | продвинутый | MCP 2026-07-28: POST-only, SSE-ответ на запрос, subscriptions/listen                           |
+| 07  | [`07-stream.ts`](./07-stream.ts)                       | продвинутый | stream-глагол (src): async-генератор, отмена, нативные ошибки                                  |
+| 08  | [`08-capnweb.ts`](./08-capnweb.ts)                     | продвинутый | Cap'n Web: pipelining, capabilities по ссылке                                                  |
+| 09  | [`09-protocol-bindings.ts`](./09-protocol-bindings.ts) | продвинутый | Binding на уровне адаптера (src): проекции, мост скрыт                                         |
+| 10  | [`10-stream-projection.ts`](./10-stream-projection.ts) | продвинутый | аддитивность проекций (src): stream-модель без правок старого кода                             |
+| 11  | [`11-group-stream.ts`](./11-group-stream.ts)           | продвинутый | group/broadcast-стрим (спайк): CRDT-доска, fan-out, refcount, backpressure                     |
+| 12  | [`12-client.ts`](./12-client.ts)                       | продвинутый | типизированный клиент (src/client): jsonrpc/rest конструкторы, формат-гард, wire-типы возврата |
+| 13  | [`13-vercel-mcp.ts`](./13-vercel-mcp.ts)               | продвинутый | мост chord → mcp-handler: официальный MCP 2026-07-28 + транспорт, chord = реестр/DI/валидация  |
 
 Базовые (01–02), расширенные (03–04) и продвинутые 05/07/09/10/12 работают на механиках из `src`
 (проекции протоколов + fromSvelteKit/fromExpress/fromWs/fromWsStream, stream-глагол, клиент).

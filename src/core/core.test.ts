@@ -34,7 +34,7 @@ test('call returns the value and throws CoreError for pipeline failures', async 
   await expect(composer.call('Native.nope', null)).rejects.toMatchObject({ kind: 'not-found' });
   await expect(composer.call('Native.num', 'x')).rejects.toMatchObject({
     kind: 'invalid-params',
-    message: 'Validation error',
+    message: 'Validation error'
   });
 });
 
@@ -50,7 +50,9 @@ test('scalar input: bare value and by-position [value] both accepted', async () 
   const composer = compose({ Native });
   expect(await composer.call('Native.num', 7)).toBe(7);
   expect(await composer.call('Native.num', [7])).toBe(7);
-  await expect(composer.call('Native.num', ['x'])).rejects.toMatchObject({ kind: 'invalid-params' });
+  await expect(composer.call('Native.num', ['x'])).rejects.toMatchObject({
+    kind: 'invalid-params'
+  });
   await expect(composer.call('Native.num', 'x')).rejects.toMatchObject({ kind: 'invalid-params' });
 });
 
@@ -59,7 +61,10 @@ class Positional {
   static $repeat = fn({ in: z.tuple([z.string(), z.number()]), out: z.string() });
   repeat: typeof Positional.$repeat.fn = async (text, times) => text.repeat(times);
 
-  static $pad = fn({ in: z.tuple([z.string(), z.number(), z.string().optional()]), out: z.string() });
+  static $pad = fn({
+    in: z.tuple([z.string(), z.number(), z.string().optional()]),
+    out: z.string()
+  });
   pad: typeof Positional.$pad.fn = async (text, width, fill) => text.padStart(width, fill ?? ' ');
 }
 
@@ -68,7 +73,9 @@ test('tuple input: positional handler args, optional tail, per-element validatio
   expect(await composer.call('Positional.repeat', ['ab', 3])).toBe('ababab');
   expect(await composer.call('Positional.pad', ['7', 3, '0'])).toBe('007');
   expect(await composer.call('Positional.pad', ['7', 3])).toBe('  7');
-  await expect(composer.call('Positional.repeat', ['ab', 'x'])).rejects.toMatchObject({ kind: 'invalid-params' });
+  await expect(composer.call('Positional.repeat', ['ab', 'x'])).rejects.toMatchObject({
+    kind: 'invalid-params'
+  });
 });
 
 // Обычный массив — одиночное значение (не variadic): канонический провод [[…]],
@@ -86,7 +93,10 @@ test('array input is a single value: canonical wire [[…]]', async () => {
 test('paramNames: constructor located even after static fn fields', () => {
   class WithDeps {
     static $x = fn({ in: z.unknown() });
-    constructor(public readonly a: unknown, public readonly b: unknown) {}
+    constructor(
+      public readonly a: unknown,
+      public readonly b: unknown
+    ) {}
   }
   expect(paramNames(WithDeps)).toEqual(['a', 'b']);
 });
@@ -108,12 +118,12 @@ test('exec batch: ctx isolated per call (no mutation leak)', async () => {
   const exec = envelope({ Svc }, { inject: { ctx: (e: any) => e }, use: bump });
   const res = await exec([
     { method: 'Svc.count', id: 1 },
-    { method: 'Svc.count', id: 2 },
+    { method: 'Svc.count', id: 2 }
   ]);
   // Каждый вызов получает свежий ctx → оба видят count=0 (без изоляции второй увидел бы 1).
   expect(res).toEqual([
     { jsonrpc: '2.0', id: 1, result: 0 },
-    { jsonrpc: '2.0', id: 2, result: 0 },
+    { jsonrpc: '2.0', id: 2, result: 0 }
   ]);
 });
 
@@ -125,7 +135,9 @@ test('a schema declared without a handler fails at call time (no compose-time pr
   // compose must not instantiate services with a dummy ctx (an async inject factory rejecting
   // on the stub used to crash the process after compose returned). The guard lives at call time.
   const core = compose({ Broken });
-  await expect(core.call('Broken.ghost', undefined)).rejects.toThrow('Method not found: Broken.ghost');
+  await expect(core.call('Broken.ghost', undefined)).rejects.toThrow(
+    'Method not found: Broken.ghost'
+  );
 });
 
 test('compose rejects mixing REST and RPC styles in one class', () => {

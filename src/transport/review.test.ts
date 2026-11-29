@@ -29,7 +29,7 @@ function makeSocket() {
     },
     close() {
       closeHandler?.();
-    },
+    }
   };
 }
 
@@ -62,8 +62,8 @@ test('review2: fromWs passes per-connection ctx to middleware/DI', async () => {
       use: async (ctx, next) => {
         seen.push(ctx);
         return next(ctx);
-      },
-    },
+      }
+    }
   );
   const s = makeSocket();
   fromWs(jsonrpc(c), s, { ctx: { user: 'alice' } });
@@ -78,7 +78,9 @@ function waiterComposer(onClean: () => void) {
     wait = Waiter.$wait(async function* (_input, signal) {
       try {
         await new Promise<void>((_resolve, reject) => {
-          signal.addEventListener('abort', () => reject(new DOMException('The stream was aborted', 'AbortError')));
+          signal.addEventListener('abort', () =>
+            reject(new DOMException('The stream was aborted', 'AbortError'))
+          );
         });
         yield 1;
       } finally {
@@ -130,8 +132,8 @@ test('review2: fromWsStream passes ctx and a displacing subscription aborts the 
       use: async (ctx, next) => {
         seen.push(ctx);
         return next(ctx);
-      },
-    },
+      }
+    }
   );
   const s = makeSocket();
   fromWsStream(events(c), s, { ctx: { user: 'bob' } });

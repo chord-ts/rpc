@@ -16,7 +16,12 @@ import { msgpackMock } from './codecs';
 const composer = compose({ Math });
 const rpc = jsonrpc(composer); // message-проекция: value → value | null
 
-const addCall = (id: number | undefined) => ({ jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 3 }, id });
+const addCall = (id: number | undefined) => ({
+  jsonrpc: '2.0',
+  method: 'Math.add',
+  params: { a: 2, b: 3 },
+  id
+});
 
 (async () => {
   // format опционален — default json. Фрейм → decode → message.handle → encode → фрейм.
@@ -33,10 +38,12 @@ const addCall = (id: number | undefined) => ({ jsonrpc: '2.0', method: 'Math.add
   console.log('05 WS notification → фреймов:', ws.sent.length - before); // 0
 
   // Batch → массив ответов одним фреймом (correlation по id).
-  await ws.emit(JSON.stringify([
-    { jsonrpc: '2.0', method: 'Math.add', params: { a: 1, b: 1 }, id: 2 },
-    { jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 2 }, id: 3 },
-  ]));
+  await ws.emit(
+    JSON.stringify([
+      { jsonrpc: '2.0', method: 'Math.add', params: { a: 1, b: 1 }, id: 2 },
+      { jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 2 }, id: 3 }
+    ])
+  );
   console.log('05 WS batch →', json.decode(ws.sent[ws.sent.length - 1] as string)); // [{id:2,result:2},{id:3,result:4}]
 
   // Кастомный формат: тот же rpc/адаптер, меняется только кодек (бинарные фреймы msgpack).

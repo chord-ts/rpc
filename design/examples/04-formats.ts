@@ -18,23 +18,42 @@ const rpcReq = (format: Format<any>, body: unknown) =>
   new Request('http://localhost/rpc', { method: 'POST', body: format.encode(body) });
 
 const readWire = async (res: Response, format: Format<any>) =>
-  format.unit === 'bytes' ? format.decode(new Uint8Array(await res.arrayBuffer())) : format.decode(await res.text());
+  format.unit === 'bytes'
+    ? format.decode(new Uint8Array(await res.arrayBuffer()))
+    : format.decode(await res.text());
 const addCall = { jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 3 }, id: 1 };
 
 (async () => {
   // default json — кодек не указан.
-  console.log('04 default json →', await readWire(await fromSvelteKit(rpcApi, { request: rpcReq(json, addCall) }), json));
+  console.log(
+    '04 default json →',
+    await readWire(await fromSvelteKit(rpcApi, { request: rpcReq(json, addCall) }), json)
+  );
 
   // custom devalue / msgpack — тот же rpcApi/адаптер, меняется только кодек.
-  const dv = await fromSvelteKit(rpcApi, { request: rpcReq(devalueMock, addCall) }, { format: devalueMock });
+  const dv = await fromSvelteKit(
+    rpcApi,
+    { request: rpcReq(devalueMock, addCall) },
+    { format: devalueMock }
+  );
   console.log('04 devalue →', await readWire(dv, devalueMock));
-  const mp = await fromSvelteKit(rpcApi, { request: rpcReq(msgpackMock, addCall) }, { format: msgpackMock });
+  const mp = await fromSvelteKit(
+    rpcApi,
+    { request: rpcReq(msgpackMock, addCall) },
+    { format: msgpackMock }
+  );
   console.log('04 msgpack →', await readWire(mp, msgpackMock));
 
   // Кодек меняет fidelity: json Date теряет, devalue восстанавливает.
   const nowCall = { jsonrpc: '2.0', method: 'Echo.now', id: 2 };
-  const j = (await readWire(await fromSvelteKit(rpcApi, { request: rpcReq(json, nowCall) }), json)) as any;
-  const d = (await readWire(await fromSvelteKit(rpcApi, { request: rpcReq(devalueMock, nowCall) }, { format: devalueMock }), devalueMock)) as any;
+  const j = (await readWire(
+    await fromSvelteKit(rpcApi, { request: rpcReq(json, nowCall) }),
+    json
+  )) as any;
+  const d = (await readWire(
+    await fromSvelteKit(rpcApi, { request: rpcReq(devalueMock, nowCall) }, { format: devalueMock }),
+    devalueMock
+  )) as any;
   console.log('04 Date json/devalue →', typeof j.result, d.result instanceof Date ? 'Date' : '?');
 
   // formdata — нативный кодек (unit 'form'): multipart парсит платформа, FormData ↔ плоское значение.
@@ -43,13 +62,18 @@ const addCall = { jsonrpc: '2.0', method: 'Math.add', params: { a: 2, b: 3 }, id
   const formApi = rest(composer, { format: formdata });
   const fd = new FormData();
   fd.set('name', 'widget');
-  const formRes = await fromSvelteKit(formApi, { request: new Request('http://localhost/items', { method: 'POST', body: fd }) });
+  const formRes = await fromSvelteKit(formApi, {
+    request: new Request('http://localhost/items', { method: 'POST', body: fd })
+  });
   const out = await formRes.formData();
   console.log('04 formdata →', out.get('id'), out.get('name')); // new widget
 
   // Раннее извлечение: тело распарсено пользователем (кастомный формат / express.json()) →
   // значение на руках → нативный message-шов: без dummy method/url, null = notification.
-  const req = new Request('http://localhost/rpc', { method: 'POST', body: JSON.stringify(addCall) });
+  const req = new Request('http://localhost/rpc', {
+    method: 'POST',
+    body: JSON.stringify(addCall)
+  });
   const early = await req.json();
   const reply = await rpcApi.message.handle(early);
   console.log('04 early-body (message) →', reply); // { jsonrpc, id: 1, result: 5 }

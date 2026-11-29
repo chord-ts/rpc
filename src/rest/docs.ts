@@ -3,7 +3,18 @@
 
 import type { AnySchema, RestMeta, HttpProtocol } from '@/types';
 import type { Core } from '@/core/types';
-import { converter, hoistSchemaDefs, infoOf, reasonPhrase, serveSpec, serveHtml, inlineJson, type GenOptions, type Spec, type JsonObj } from '@/generate/core';
+import {
+  converter,
+  hoistSchemaDefs,
+  infoOf,
+  reasonPhrase,
+  serveSpec,
+  serveHtml,
+  inlineJson,
+  type GenOptions,
+  type Spec,
+  type JsonObj
+} from '@/generate/core';
 
 export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
   const toJson = converter(opts, core);
@@ -17,10 +28,17 @@ export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
   for (const e of core.endpoints()) {
     const meta = e.contract?.rest as RestMeta | undefined;
     if (!meta || !e.contract) continue;
-    const c = e.contract as Record<string, unknown> & { in: AnySchema; resp?: Record<number, AnySchema> };
+    const c = e.contract as Record<string, unknown> & {
+      in: AnySchema;
+      resp?: Record<number, AnySchema>;
+    };
 
-    const pathSchema = c.path ? (embed(toJson(c.path as AnySchema, 'input')) as JsonObj) : undefined;
-    const querySchema = c.query ? (embed(toJson(c.query as AnySchema, 'input')) as JsonObj) : undefined;
+    const pathSchema = c.path
+      ? (embed(toJson(c.path as AnySchema, 'input')) as JsonObj)
+      : undefined;
+    const querySchema = c.query
+      ? (embed(toJson(c.query as AnySchema, 'input')) as JsonObj)
+      : undefined;
     const pathNames = [...meta.endpoint.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
 
     const parameters: unknown[] = [];
@@ -29,11 +47,16 @@ export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
         name,
         in: 'path',
         required: true,
-        schema: pathSchema?.properties?.[name] ?? { type: 'string' },
+        schema: pathSchema?.properties?.[name] ?? { type: 'string' }
       });
     }
     for (const [name, schema] of Object.entries(querySchema?.properties ?? {})) {
-      parameters.push({ name, in: 'query', required: (querySchema?.required ?? []).includes(name), schema });
+      parameters.push({
+        name,
+        in: 'query',
+        required: (querySchema?.required ?? []).includes(name),
+        schema
+      });
     }
 
     // responses из resp-карты (FastAPI responses): status → schema.
@@ -41,7 +64,7 @@ export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
     for (const [status, schema] of Object.entries(c.resp ?? {})) {
       responses[status] = {
         description: reasonPhrase(+status),
-        content: { 'application/json': { schema: embed(toJson(schema, 'output')) } },
+        content: { 'application/json': { schema: embed(toJson(schema, 'output')) } }
       };
     }
     // The success response is always advertised, even without a resp map: schema from `out`
@@ -50,12 +73,18 @@ export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
     if (!responses[successStatus]) {
       responses[successStatus] = {
         description: reasonPhrase(+successStatus),
-        content: { 'application/json': { schema: c.out ? embed(toJson(c.out as AnySchema, 'output')) : {} } },
+        content: {
+          'application/json': { schema: c.out ? embed(toJson(c.out as AnySchema, 'output')) : {} }
+        }
       };
     }
     responses.default = {
       description: 'Error',
-      content: { 'application/json': { schema: { type: 'object', properties: { detail: { type: 'string' } } } } },
+      content: {
+        'application/json': {
+          schema: { type: 'object', properties: { detail: { type: 'string' } } }
+        }
+      }
     };
 
     const operation: Record<string, unknown> = {
@@ -65,10 +94,13 @@ export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
       tags: c.tags ?? [e.service], // дефолт-тег = имя класса: группировка в swagger/clef
       deprecated: c.deprecated,
       parameters,
-      responses,
+      responses
     };
     if (c.body) {
-      operation.requestBody = { required: true, content: { 'application/json': { schema: embed(toJson(c.body as AnySchema, 'input')) } } };
+      operation.requestBody = {
+        required: true,
+        content: { 'application/json': { schema: embed(toJson(c.body as AnySchema, 'input')) } }
+      };
     }
 
     paths[meta.endpoint] = { ...paths[meta.endpoint], [meta.method.toLowerCase()]: operation };
@@ -78,7 +110,7 @@ export function openapi(core: Core<any>, opts: GenOptions = {}): Spec {
     openapi: '3.1.0',
     info: infoOf(opts),
     paths,
-    ...(Object.keys(schemas).length ? { components: { schemas } } : {}),
+    ...(Object.keys(schemas).length ? { components: { schemas } } : {})
   });
 }
 
@@ -91,7 +123,7 @@ export function swagger(core: Core<any>, opts: GenOptions = {}): HttpProtocol {
       `<body><div id="swagger-ui"></div>` +
       `<script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>` +
       `<script>SwaggerUIBundle({ spec: ${inlineJson(document)}, dom_id: '#swagger-ui' })</script>` +
-      `</body></html>`,
+      `</body></html>`
   );
 }
 
@@ -102,6 +134,6 @@ export function redoc(core: Core<any>, opts: GenOptions = {}): HttpProtocol {
       `<body><div id="redoc"></div>` +
       `<script src="https://cdn.redoc.ly/redoc/latest/bundles/redoc.standalone.js"></script>` +
       `<script>Redoc.init(${inlineJson(document)}, {}, document.getElementById('redoc'))</script>` +
-      `</body></html>`,
+      `</body></html>`
   );
 }

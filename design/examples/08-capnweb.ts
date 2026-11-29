@@ -12,9 +12,12 @@ class CapCatalog {
   constructor() {}
   static $getItem = fn({
     in: z.object({ item_id: z.string() }),
-    out: z.object({ id: z.string(), name: z.string() }),
+    out: z.object({ id: z.string(), name: z.string() })
   });
-  getItem: typeof CapCatalog.$getItem.fn = async ({ item_id }) => ({ id: item_id, name: `item ${item_id}` });
+  getItem: typeof CapCatalog.$getItem.fn = async ({ item_id }) => ({
+    id: item_id,
+    name: `item ${item_id}`
+  });
 
   // out: capability(Counter) — возврат становится удалённым стабом, не JSON.
   static $counter = fn({ in: z.void(), out: capability(Counter) });

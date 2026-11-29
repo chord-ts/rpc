@@ -14,7 +14,7 @@ class Pollute {
   static $ingest = post('/pollute', {});
   ingest = Pollute.$ingest(async (input) => ({
     own: Object.prototype.hasOwnProperty.call(input, 'isAdmin'),
-    viaProto: (input as { isAdmin?: boolean }).isAdmin ?? null,
+    viaProto: (input as { isAdmin?: boolean }).isAdmin ?? null
   }));
 }
 
@@ -36,7 +36,9 @@ class OnlyPost {
 }
 
 class Tags {
-  static $list = get('/tags', { query: z.object({ tag: z.union([z.string(), z.array(z.string())]).optional() }) });
+  static $list = get('/tags', {
+    query: z.object({ tag: z.union([z.string(), z.array(z.string())]).optional() })
+  });
   list = Tags.$list(async ({ tag }) => ({ tag: tag ?? null }));
 }
 
@@ -52,7 +54,7 @@ const api = rest(compose({ Users, Pollute, Boom, Files, OnlyPost, Tags, Items })
 const req = (method: string, path: string, body?: unknown): TransportRequest => ({
   method,
   url: `http://localhost${path}`,
-  body,
+  body
 });
 
 test('B4: path param is authoritative — body cannot overwrite it', async () => {
@@ -92,7 +94,9 @@ test('medium: wrong verb on an existing path → 405 (not 404)', async () => {
 });
 
 test('medium: repeated query key becomes an array; single stays a string', async () => {
-  expect((await api.http.handle(req('GET', '/tags?tag=a&tag=b'))).body).toEqual({ tag: ['a', 'b'] });
+  expect((await api.http.handle(req('GET', '/tags?tag=a&tag=b'))).body).toEqual({
+    tag: ['a', 'b']
+  });
   expect((await api.http.handle(req('GET', '/tags?tag=a'))).body).toEqual({ tag: 'a' });
 });
 
@@ -188,7 +192,7 @@ class Scalar {
 class Tagged {
   static $put = post('/items/{id}/tags', {
     body: z.array(z.string()),
-    resp: { 200: z.object({ id: z.string(), tags: z.array(z.string()) }) },
+    resp: { 200: z.object({ id: z.string(), tags: z.array(z.string()) }) }
   });
   put = Tagged.$put(async ({ id, body }) => ({ id, tags: body }));
 }

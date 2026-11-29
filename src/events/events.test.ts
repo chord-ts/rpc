@@ -5,7 +5,10 @@ import { events, asyncapi } from '@/events';
 import { ZodAdapter } from '../schemas/zod';
 
 class Ticker {
-  static $countdown = stream({ in: z.object({ from: z.number() }), event: z.object({ n: z.number() }) });
+  static $countdown = stream({
+    in: z.object({ from: z.number() }),
+    event: z.object({ n: z.number() })
+  });
   countdown: typeof Ticker.$countdown.fn = async function* ({ from }) {
     for (let n = from; n > 0; n--) yield { n };
   };
@@ -20,7 +23,8 @@ test('events: подписка {method,params} → поток; только stre
   expect(protocol).not.toHaveProperty('message');
 
   const seen: unknown[] = [];
-  for await (const e of protocol.stream.handle({ method: 'Ticker.countdown', params: { from: 2 } })) seen.push(e);
+  for await (const e of protocol.stream.handle({ method: 'Ticker.countdown', params: { from: 2 } }))
+    seen.push(e);
   expect(seen).toEqual([{ n: 2 }, { n: 1 }]);
 });
 
@@ -34,7 +38,7 @@ test('C13/C14: AsyncAPI params use the input side; channel $ref escapes / and ~'
     static $s = stream({
       in: z.object({ n: z.number().default(1) }),
       event: z.object({ v: z.number() }),
-      stream: { channel: 'room/42~x' },
+      stream: { channel: 'room/42~x' }
     });
     s = Ch.$s(async function* () {
       yield { v: 1 };

@@ -28,35 +28,35 @@
 # http-header-validation — 14/14 (нескорящийся pending).
 
 server:
-    # --- SEP-2322 MRTR: resultType 'input_required', inputRequests, requestState,
-    # multi-round, tampered-state, capability gating. Не реализовано. Fixture-тулы
-    # test_input_required_result_* и test_missing_capability тоже ждут MRTR. ---
-    - input-required-result-basic-elicitation
-    - input-required-result-basic-sampling
-    - input-required-result-basic-list-roots
-    - input-required-result-request-state
-    - input-required-result-multiple-input-requests
-    - input-required-result-multi-round
-    - input-required-result-result-type
-    - input-required-result-tampered-state
-    - input-required-result-capability-check
-    - input-required-result-non-tool-request   # MRTR на prompts/get
-    - input-required-result-missing-input-response  # WARNING: должен переспрашивать missing info
-    - input-required-result-validate-input          # WARNING: SHOULD валидировать inputResponses
+  # --- SEP-2322 MRTR: resultType 'input_required', inputRequests, requestState,
+  # multi-round, tampered-state, capability gating. Не реализовано. Fixture-тулы
+  # test_input_required_result_* и test_missing_capability тоже ждут MRTR. ---
+  - input-required-result-basic-elicitation
+  - input-required-result-basic-sampling
+  - input-required-result-basic-list-roots
+  - input-required-result-request-state
+  - input-required-result-multiple-input-requests
+  - input-required-result-multi-round
+  - input-required-result-result-type
+  - input-required-result-tampered-state
+  - input-required-result-capability-check
+  - input-required-result-non-tool-request # MRTR на prompts/get
+  - input-required-result-missing-input-response # WARNING: должен переспрашивать missing info
+  - input-required-result-validate-input # WARNING: SHOULD валидировать inputResponses
 
-    # --- SEP-2575: -32021 MissingRequiredClientCapability. Не гейтим по заявленным
-    # capabilities клиента; тул test_missing_capability исполняется вместо отказа.
-    # Обе проверки сценария упираются в это (вторая — в MRTR-форму тула). ---
-    - server-stateless
+  # --- SEP-2575: -32021 MissingRequiredClientCapability. Не гейтим по заявленным
+  # capabilities клиента; тул test_missing_capability исполняется вместо отказа.
+  # Обе проверки сценария упираются в это (вторая — в MRTR-форму тула). ---
+  - server-stateless
 
-    # --- Request-scoped notifications/progress на потоке ответа tools/call.
-    # Канал подписок есть, но progress к конкретному запросу не привязан. ---
-    - tools-call-with-progress
+  # --- Request-scoped notifications/progress на потоке ответа tools/call.
+  # Канал подписок есть, но progress к конкретному запросу не привязан. ---
+  - tools-call-with-progress
 
-    # --- Не scored при --requirements 2026-07-28 (extension/pending), в baseline НЕ входят,
-    # иначе рефери пометит их stale: tasks-* (SEP-2663, 10 сценариев),
-    # json-schema-2020-12 (pending, нужен тул json_schema_2020_12_tool с hand-authored
-    # JSON Schema 2020-12 — zod такие ключевые слова не эмитит),
-    # http-header-validation (pending, 14/14 проходит),
-    # http-custom-header-server-validation (pending, SEP-2243 x-mcp-header — ни один тул
-    # не аннотирован, поэтому not testable). ---
+  # --- Не scored при --requirements 2026-07-28 (extension/pending), в baseline НЕ входят,
+  # иначе рефери пометит их stale: tasks-* (SEP-2663, 10 сценариев),
+  # json-schema-2020-12 (pending, нужен тул json_schema_2020_12_tool с hand-authored
+  # JSON Schema 2020-12 — zod такие ключевые слова не эмитит),
+  # http-header-validation (pending, 14/14 проходит),
+  # http-custom-header-server-validation (pending, SEP-2243 x-mcp-header — ни один тул
+  # не аннотирован, поэтому not testable). ---

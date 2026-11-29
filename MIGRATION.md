@@ -20,20 +20,20 @@ v2 splits the same job into four layers, each with its own import:
 
 The correspondence, in one table:
 
-| v1 | v2 |
-|---|---|
-| `@rpc()` on a method | `static $hello = fn({ in, out })` + a handler typed from it |
-| `@val(schema)` per parameter | the `in` schema of `fn` |
-| `@depends() ctx` property | constructor parameters + `inject` factories in `compose` |
-| `Composer.init({ Say: new Say() })` | `compose({ Say })` — classes, not instances |
-| `composer.use(sveltekitMiddleware())` | not needed — the transport adapter reads the body |
-| `composer.use(auth())` | `compose({ Say }, { use: auth })` or `fn({ use: auth })` |
-| `composer.exec(event)` + `json(...)` | `fromSvelteKit(jsonrpc(composer), event)` |
-| `buildError({ code, message })` returns | `throw RpcError.invalidParams(...)` — factories with ready-made codes, or `new RpcError(code, ...)` for custom ones |
-| `typeof composer.clientType` | `typeof jsonrpc(composer)` |
-| `client<Client>({ endpoint })` | `jsonrpc<typeof rpcEndpoint>({ endpoint })` from `@chord-ts/rpc/client` |
-| `composer.getSchema(route)` | `openrpc(composer)` / `openapi(composer)` bindings, plus built-in `rpc.discover` |
-| `experimentalDecorators` + `emitDecoratorMetadata` + SWC | none of it |
+| v1                                                       | v2                                                                                                                  |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `@rpc()` on a method                                     | `static $hello = fn({ in, out })` + a handler typed from it                                                         |
+| `@val(schema)` per parameter                             | the `in` schema of `fn`                                                                                             |
+| `@depends() ctx` property                                | constructor parameters + `inject` factories in `compose`                                                            |
+| `Composer.init({ Say: new Say() })`                      | `compose({ Say })` — classes, not instances                                                                         |
+| `composer.use(sveltekitMiddleware())`                    | not needed — the transport adapter reads the body                                                                   |
+| `composer.use(auth())`                                   | `compose({ Say }, { use: auth })` or `fn({ use: auth })`                                                            |
+| `composer.exec(event)` + `json(...)`                     | `fromSvelteKit(jsonrpc(composer), event)`                                                                           |
+| `buildError({ code, message })` returns                  | `throw RpcError.invalidParams(...)` — factories with ready-made codes, or `new RpcError(code, ...)` for custom ones |
+| `typeof composer.clientType`                             | `typeof jsonrpc(composer)`                                                                                          |
+| `client<Client>({ endpoint })`                           | `jsonrpc<typeof rpcEndpoint>({ endpoint })` from `@chord-ts/rpc/client`                                             |
+| `composer.getSchema(route)`                              | `openrpc(composer)` / `openapi(composer)` bindings, plus built-in `rpc.discover`                                    |
+| `experimentalDecorators` + `emitDecoratorMetadata` + SWC | none of it                                                                                                          |
 
 ## Step 0. Install v2 and clean up tsconfig
 
@@ -120,9 +120,9 @@ Three things happened here:
 - **`compose` takes classes, not instances.** v2 constructs a fresh instance per request and injects dependencies through the constructor ([Step 4](#step-4-move-context-injection-to-the-constructor)).
 
 > [!NOTE]
-> Public prototype methods *without* a `$method` declaration are also exposed — as "simple" endpoints with no validation. Handy for internal tools, but prefer `fn` for anything a client calls. Arrow-function fields are only registered when they have a matching `$method` declaration.
+> Public prototype methods _without_ a `$method` declaration are also exposed — as "simple" endpoints with no validation. Handy for internal tools, but prefer `fn` for anything a client calls. Arrow-function fields are only registered when they have a matching `$method` declaration.
 >
-> **Privacy:** TypeScript `private` / `protected` are compile-time only — they disappear in the emitted JavaScript, so such helpers are *still published* as simple endpoints and can be called by any client, without validation or method-level guards. For internal helpers that must never be exposed, use native `#private` methods/fields: they are absent from the prototype walk and stay private at runtime.
+> **Privacy:** TypeScript `private` / `protected` are compile-time only — they disappear in the emitted JavaScript, so such helpers are _still published_ as simple endpoints and can be called by any client, without validation or method-level guards. For internal helpers that must never be exposed, use native `#private` methods/fields: they are absent from the prototype walk and stay private at runtime.
 
 **Check:** run your dev server and call the endpoint:
 
@@ -133,19 +133,19 @@ curl -X POST http://localhost:5173/rpc \
 ```
 
 ```json
-{"jsonrpc":"2.0","id":1,"result":"Hello, Ada!"}
+{ "jsonrpc": "2.0", "id": 1, "result": "Hello, Ada!" }
 ```
 
 ### How arguments travel on the wire
 
 The shape of `in` decides both the handler signature and the JSON-RPC `params` form:
 
-| `in` schema | Handler receives | Wire `params` |
-|---|---|---|
-| `z.object({ a, b })` | one object `{ a, b }` | `{"a":2,"b":3}` (by-name) |
-| `z.tuple([z.string(), z.number()])` | positional args `(text, times)` | `["ab",3]` (by-position) |
-| `z.string()` / `z.number()` | one scalar | `["Ada"]` — or bare `"Ada"` from the chord client |
-| `z.array(z.number())` | the whole array | `[[1,2,3]]` — an array as a single value |
+| `in` schema                         | Handler receives                | Wire `params`                                     |
+| ----------------------------------- | ------------------------------- | ------------------------------------------------- |
+| `z.object({ a, b })`                | one object `{ a, b }`           | `{"a":2,"b":3}` (by-name)                         |
+| `z.tuple([z.string(), z.number()])` | positional args `(text, times)` | `["ab",3]` (by-position)                          |
+| `z.string()` / `z.number()`         | one scalar                      | `["Ada"]` — or bare `"Ada"` from the chord client |
+| `z.array(z.number())`               | the whole array                 | `[[1,2,3]]` — an array as a single value          |
 
 ```typescript
 class Math {
@@ -182,8 +182,12 @@ Send a wrong type on purpose — `Math.add` with `{"a":"x","b":3}`:
     "code": -32602,
     "message": "Validation error",
     "data": [
-      { "expected": "number", "code": "invalid_type", "path": ["a"],
-        "message": "Invalid input: expected number, received string" }
+      {
+        "expected": "number",
+        "code": "invalid_type",
+        "path": ["a"],
+        "message": "Invalid input: expected number, received string"
+      }
     ]
   }
 }
@@ -192,7 +196,7 @@ Send a wrong type on purpose — `Math.add` with `{"a":"x","b":3}`:
 `data` carries the schema library's issues verbatim, with a `path` to the offending field. An unknown method answers `-32601`:
 
 ```json
-{"jsonrpc":"2.0","id":4,"error":{"code":-32601,"message":"Method not found: Say.nope"}}
+{ "jsonrpc": "2.0", "id": 4, "error": { "code": -32601, "message": "Method not found: Say.nope" } }
 ```
 
 Note the HTTP status stays `200` in both cases — JSON-RPC carries errors in the envelope, not in the status code.
@@ -209,11 +213,11 @@ import { ZodAdapter } from '@chord-ts/rpc/schemas/zod';
 export const _composer = compose(
   { Say, Math },
   {
-    schemas: new ZodAdapter(), // JSON Schema conversion for docs generation
+    schemas: new ZodAdapter() // JSON Schema conversion for docs generation
     // use: [auth],            // composer-wide middleware (Step 5)
     // inject: { user: ... },  // dependency factories (Step 4)
     // validateOut: true,      // opt-in runtime check of handler output (Step 7)
-  },
+  }
 );
 
 const rpcEndpoint = jsonrpc(_composer);
@@ -236,7 +240,7 @@ The `_composer` export is what the docs route in [Step 9](#step-9-generate-docs-
 
 A request without `id` is a notification: the handler runs, and the HTTP response is `204 No Content` with an empty body.
 
-Batches are guarded by default: at most `maxBatch` items (**100**) are accepted — a larger batch is rejected with a single `-32600` *before any handler runs* — and at most `concurrency` methods (**10**) execute at once. Tune them with `jsonrpc(composer, { maxBatch, concurrency })`; pass `Infinity` to disable either limit.
+Batches are guarded by default: at most `maxBatch` items (**100**) are accepted — a larger batch is rejected with a single `-32600` _before any handler runs_ — and at most `concurrency` methods (**10**) execute at once. Tune them with `jsonrpc(composer, { maxBatch, concurrency })`; pass `Infinity` to disable either limit.
 
 ## Step 3. Replace middleware adapters with transport adapters
 
@@ -312,10 +316,7 @@ class Session {
 }
 
 const rpcEndpoint = jsonrpc(
-  compose(
-    { Session },
-    { inject: { user: (ctx: { user: string }) => ctx.user } },
-  ),
+  compose({ Session }, { inject: { user: (ctx: { user: string }) => ctx.user } })
 );
 ```
 
@@ -324,7 +325,7 @@ The factory key (`user`) matches the constructor parameter name. The factory rec
 **Check:** with `locals.user = 'ada'`, `Session.whoami` answers:
 
 ```json
-{"jsonrpc":"2.0","id":1,"result":"ada"}
+{ "jsonrpc": "2.0", "id": 1, "result": "ada" }
 ```
 
 ### Minified bundles: the `$constructor` escape hatch
@@ -388,7 +389,7 @@ static $whoami = fn({ in: z.void(), out: z.string(), use: auth });
 Composer middleware runs first, then the method's `use` chain, then the handler. Thrown errors map to the wire exactly like handler errors ([Step 6](#step-6-throw-json-rpc-errors-with-ready-made-codes)) — the guard above answers:
 
 ```json
-{"jsonrpc":"2.0","id":1,"error":{"code":-32001,"message":"Unauthorized"}}
+{ "jsonrpc": "2.0", "id": 1, "error": { "code": -32001, "message": "Unauthorized" } }
 ```
 
 Two honest differences from v1:
@@ -400,14 +401,14 @@ Two honest differences from v1:
 
 v1 returned `buildError({ code, message, data })` objects and had an `onError` config hook. v2 throws natively — and you don't need to memorize the spec's numbers. `RpcError` has a static factory for every standard JSON-RPC code, plus the reserved server-error code, each with a default message:
 
-| Factory | Code | When |
-|---|---|---|
-| `RpcError.parseError(message?, data?)` | `-32700` | the received JSON is not parseable |
-| `RpcError.invalidRequest(message?, data?)` | `-32600` | the request object is not a valid JSON-RPC request |
-| `RpcError.methodNotFound(message?, data?)` | `-32601` | the method does not exist |
-| `RpcError.invalidParams(message?, data?)` | `-32602` | the arguments are invalid |
-| `RpcError.internal(message?, data?)` | `-32603` | an internal failure |
-| `RpcError.serverError(message?, data?)` | `-32000` | an implementation-defined server error (the spec reserves `-32000`…`-32099`) |
+| Factory                                    | Code     | When                                                                         |
+| ------------------------------------------ | -------- | ---------------------------------------------------------------------------- |
+| `RpcError.parseError(message?, data?)`     | `-32700` | the received JSON is not parseable                                           |
+| `RpcError.invalidRequest(message?, data?)` | `-32600` | the request object is not a valid JSON-RPC request                           |
+| `RpcError.methodNotFound(message?, data?)` | `-32601` | the method does not exist                                                    |
+| `RpcError.invalidParams(message?, data?)`  | `-32602` | the arguments are invalid                                                    |
+| `RpcError.internal(message?, data?)`       | `-32603` | an internal failure                                                          |
+| `RpcError.serverError(message?, data?)`    | `-32000` | an implementation-defined server error (the spec reserves `-32000`…`-32099`) |
 
 ```typescript
 import { RpcError } from '@chord-ts/rpc';
@@ -418,7 +419,11 @@ throw RpcError.invalidParams('Expected a number', { field: 'a' });
 Executed wire response — code, message and data pass through untouched:
 
 ```json
-{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Expected a number","data":{"field":"a"}}}
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "error": { "code": -32602, "message": "Expected a number", "data": { "field": "a" } }
+}
 ```
 
 For business errors, `serverError` covers the start of the reserved server range. For other codes in `-32000`…`-32099` — or any custom code — use the constructor:
@@ -456,7 +461,7 @@ with a **generic** message (internal detail such as connection strings or stacks
 {"jsonrpc":"2.0","id":2,"error":{"code":-32603,"message":"Internal error"}}
 ```
 
-You rarely construct the standard errors yourself: the core already throws them for you — an unknown method answers `-32601`, invalid input answers `-32602` (both shown in [Step 1](#what-a-validation-failure-looks-like)). Reach for the factories when *your* handler needs to signal one of these conditions explicitly; reach for the constructor for domain codes. Any other thrown value (a plain `Error`, a rejected promise) becomes `-32603` with the generic message `"Internal error"` — throw an `RpcError` (or an `Error` with a `status`) when you need the message to reach the client.
+You rarely construct the standard errors yourself: the core already throws them for you — an unknown method answers `-32601`, invalid input answers `-32602` (both shown in [Step 1](#what-a-validation-failure-looks-like)). Reach for the factories when _your_ handler needs to signal one of these conditions explicitly; reach for the constructor for domain codes. Any other thrown value (a plain `Error`, a rejected promise) becomes `-32603` with the generic message `"Internal error"` — throw an `RpcError` (or an `Error` with a `status`) when you need the message to reach the client.
 
 `RpcError` also accepts an optional HTTP `status` for transports that use it. The `onError` hook is gone — errors flow untouched; if you need central logging, wrap `next(ctx)` in a composer middleware with `try/catch`. The REST binding maps these same throws to HTTP statuses instead of a JSON-RPC envelope ([Step 8](#step-8-serve-rest-endpoints)).
 
@@ -471,10 +476,10 @@ const composer = compose({ Math }, { validateOut: true });
 With `validateOut: true`, a handler returning the wrong type answers (executed):
 
 ```json
-{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"Response validation error"}}
+{ "jsonrpc": "2.0", "id": 1, "error": { "code": -32603, "message": "Response validation error" } }
 ```
 
-Unlike invalid *input*, the output error carries **no `data`**: validator issues can embed the whole returned object (including fields outside the schema), so they are logged server-side (`[chord] invalid-output:`) and never sent to the client.
+Unlike invalid _input_, the output error carries **no `data`**: validator issues can embed the whole returned object (including fields outside the schema), so they are logged server-side (`[chord] invalid-output:`) and never sent to the client.
 
 **Any Standard Schema library works for validation** — zod 4, valibot and arktype are consumed natively through their `~standard` interface, no adapter needed:
 
@@ -504,17 +509,17 @@ import { get, post, rest } from '@chord-ts/rpc/rest';
 class Catalog {
   static $getItem = get('/items/{item_id}', {
     query: z.object({ q: z.string().optional() }),
-    resp: { 200: z.object({ id: z.string(), name: z.string() }) },
+    resp: { 200: z.object({ id: z.string(), name: z.string() }) }
   });
   getItem: typeof Catalog.$getItem.fn = async ({ item_id, q }) => ({
     id: item_id,
-    name: `item ${item_id}${q ? ` (${q})` : ''}`,
+    name: `item ${item_id}${q ? ` (${q})` : ''}`
   });
 
   static $createItem = post('/items', {
     body: z.object({ name: z.string() }),
     resp: { 201: z.object({ id: z.string(), name: z.string() }) },
-    status: 201,
+    status: 201
   });
   createItem: typeof Catalog.$createItem.fn = async ({ name }) => ({ id: 'new', name });
 }
@@ -546,9 +551,11 @@ Errors map to HTTP statuses, not a JSON-RPC envelope: validation failure → `42
 
 > [!WARNING]
 > A class is protocol-consistent: it declares either REST (`get`/`post`) or RPC (`fn`/`stream`), never both. `compose` refuses a mixed class at startup:
+>
 > ```text
 > [chord] Mixed: mixes REST (get/post) and RPC (fn/stream) declarations in one class — split them into separate services
 > ```
+>
 > One registry can still serve both protocols, but each binding stays within its own protocol: `jsonrpc(composer)` dispatches the `fn`/`stream` endpoints, `rest(composer)` the REST ones. A REST-declared method is **not** callable by name through `/rpc` by default (that would bypass the guards/proxy on the REST route); pass `jsonrpc(composer, { includeRest: true })` to opt in explicitly.
 
 ## Step 9. Generate docs instead of getSchema
@@ -565,13 +572,13 @@ export const GET = (event) =>
   fromSvelteKit(openrpc(_composer, { info: { title: 'My API', version: '1.0.0' } }), event);
 ```
 
-| Generator | Import | Serves |
-|---|---|---|
-| `openrpc(composer, opts?)` | `@chord-ts/rpc/jsonrpc` | OpenRPC 1.3 document (JSON) |
-| `clef(composer, { endpoint })` | `@chord-ts/rpc/jsonrpc` | clef explorer UI with "Try it" (HTML) |
-| `openapi(composer, opts?)` | `@chord-ts/rpc/rest` | OpenAPI 3.1 document (JSON) |
-| `swagger(composer)` / `redoc(composer)` | `@chord-ts/rpc/rest` | Swagger UI / ReDoc viewers (HTML) |
-| `asyncapi(composer)` | `@chord-ts/rpc/events` | AsyncAPI document for streams |
+| Generator                               | Import                  | Serves                                |
+| --------------------------------------- | ----------------------- | ------------------------------------- |
+| `openrpc(composer, opts?)`              | `@chord-ts/rpc/jsonrpc` | OpenRPC 1.3 document (JSON)           |
+| `clef(composer, { endpoint })`          | `@chord-ts/rpc/jsonrpc` | clef explorer UI with "Try it" (HTML) |
+| `openapi(composer, opts?)`              | `@chord-ts/rpc/rest`    | OpenAPI 3.1 document (JSON)           |
+| `swagger(composer)` / `redoc(composer)` | `@chord-ts/rpc/rest`    | Swagger UI / ReDoc viewers (HTML)     |
+| `asyncapi(composer)`                    | `@chord-ts/rpc/events`  | AsyncAPI document for streams         |
 
 The JSON-RPC binding also answers `rpc.discover` out of the box — executed against the `Math` class above, it returns an OpenRPC 1.3.2 document listing `Math.add`, `Math.repeat`, `Math.sumAll`. Neutral metadata (`summary`, `desc`, `tags`, `deprecated`) flows from `fn` into every document.
 
@@ -616,7 +623,10 @@ These have no v1 counterpart — they are reasons to migrate, not steps of it:
   import { stream, compose } from '@chord-ts/rpc';
 
   class Ticker {
-    static $countdown = stream({ in: z.object({ from: z.number() }), event: z.object({ n: z.number() }) });
+    static $countdown = stream({
+      in: z.object({ from: z.number() }),
+      event: z.object({ n: z.number() })
+    });
     countdown: typeof Ticker.$countdown.fn = async function* ({ from }) {
       for (let n = from; n > 0; n--) yield { n };
     };

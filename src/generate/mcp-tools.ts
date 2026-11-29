@@ -17,7 +17,7 @@ function hintsFor(method: string): Record<string, boolean> {
     // Spec default destructiveHint is true: POST/PATCH/PUT/DELETE may modify state. Only the
     // safe verbs are non-destructive (the old code marked every POST/PATCH destructive:false).
     destructiveHint: !readOnly,
-    idempotentHint: readOnly || method === 'PUT' || method === 'DELETE',
+    idempotentHint: readOnly || method === 'PUT' || method === 'DELETE'
   };
 }
 
@@ -35,7 +35,9 @@ export function mcpTools(core: Core<any>, opts: GenOptions = {}): Spec<{ tools: 
       const inputSchema = flatToolJson(c, (s) => toJson(s, 'input')) as JsonSchemaObj;
       let outputSchema: unknown;
       if (rest) {
-        const success = c.resp ? (c.resp as Record<number, AnySchema>)[rest.status ?? 200] : undefined;
+        const success = c.resp
+          ? (c.resp as Record<number, AnySchema>)[rest.status ?? 200]
+          : undefined;
         outputSchema = success ? toJson(success, 'output') : undefined;
       } else {
         outputSchema = c.out ? toJson(c.out, 'output') : undefined;
@@ -50,9 +52,12 @@ export function mcpTools(core: Core<any>, opts: GenOptions = {}): Spec<{ tools: 
         inputSchema,
         // MCP outputSchema MUST be an object schema; a scalar/array result is omitted (the tool
         // still returns text content). Advertising {"type":"string"} is invalid per spec.
-        outputSchema: (outputSchema as { type?: string } | undefined)?.type === 'object' ? outputSchema : undefined,
+        outputSchema:
+          (outputSchema as { type?: string } | undefined)?.type === 'object'
+            ? outputSchema
+            : undefined,
         // User-declared mcp.annotations win; REST verbs fall back to spec hints.
-        annotations: meta?.annotations ?? (rest ? hintsFor(rest.method) : undefined),
+        annotations: meta?.annotations ?? (rest ? hintsFor(rest.method) : undefined)
       };
     });
   return serveSpec({ tools });

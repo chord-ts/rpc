@@ -2,9 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import {
-  compose, fn, jsonrpc as bindJsonrpc, fromSvelteKit, RpcError,
-} from '../index';
+import { compose, fn, jsonrpc as bindJsonrpc, fromSvelteKit, RpcError } from '../index';
 import { fromWs as serveWs, fromWsStream as serveWsStream } from '@/transport';
 import type { StreamProtocol } from '../types';
 import { get, post, rest as bindRest, openapi } from '@/rest';
@@ -43,7 +41,7 @@ function makeSocket() {
     },
     close() {
       closeHandler?.();
-    },
+    }
   };
 }
 function pair() {
@@ -62,7 +60,7 @@ describe('B7: zero-argument call', () => {
   const POST = (e: { request: Request }) => fromSvelteKit(api, e);
   const rpc = jsonrpc<typeof api>({
     endpoint: 'http://localhost/rpc',
-    fetch: (input, init) => POST({ request: new Request(input, init) }),
+    fetch: (input, init) => POST({ request: new Request(input, init) })
   });
   it('rpc.Math.ping() omits params and reaches a void handler', async () => {
     expect(await rpc.Math.ping()).toBe('pong');
@@ -113,10 +111,11 @@ describe('H7/B3: WS transport robustness', () => {
     const binding: StreamProtocol = {
       stream: {
         handle: () =>
+          // oxlint-disable-next-line require-yield -- fixture: the generator throws before it can yield
           (async function* () {
             throw new Error('secret-db-host');
-          })(),
-      },
+          })()
+      }
     };
     const s = makeSocket();
     const c = makeSocket();
@@ -147,8 +146,8 @@ describe('H7/B3: WS transport robustness', () => {
             } finally {
               cleaned = true;
             }
-          })(),
-      },
+          })()
+      }
     };
     const s = makeSocket();
     s.send = () => {};
@@ -168,14 +167,17 @@ describe('review2: jsonrpc client honors HTTP status', () => {
   it('401 without an envelope rejects (never resolves as undefined)', async () => {
     const rpc = jsonrpc<typeof api>({
       endpoint: 'http://localhost/rpc',
-      fetch: async () => new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 }),
+      fetch: async () => new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 })
     });
-    await expect(rpc.Math.add({ a: 1, b: 1 })).rejects.toMatchObject({ status: 401, message: 'unauthorized' });
+    await expect(rpc.Math.add({ a: 1, b: 1 })).rejects.toMatchObject({
+      status: 401,
+      message: 'unauthorized'
+    });
   });
 
   it('adapter parse error arrives as the -32700 envelope (not a bare {detail})', async () => {
     const res = await fromSvelteKit(api, {
-      request: { method: 'POST', url: 'http://localhost/rpc', text: async () => 'not json' },
+      request: { method: 'POST', url: 'http://localhost/rpc', text: async () => 'not json' }
     });
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ jsonrpc: '2.0', id: null, error: { code: -32700 } });
@@ -183,12 +185,16 @@ describe('review2: jsonrpc client honors HTTP status', () => {
 });
 
 class Tags {
-  static $list = get('/tags', { query: z.object({ tag: z.union([z.string(), z.array(z.string())]).optional() }) });
+  static $list = get('/tags', {
+    query: z.object({ tag: z.union([z.string(), z.array(z.string())]).optional() })
+  });
   list = Tags.$list(async ({ tag }) => ({ tag: tag ?? null }));
 }
 
 type NodeT = { value: number; children: NodeT[] };
-const Node: z.ZodType<NodeT> = z.lazy(() => z.object({ value: z.number(), children: z.array(Node) }));
+const Node: z.ZodType<NodeT> = z.lazy(() =>
+  z.object({ value: z.number(), children: z.array(Node) })
+);
 
 class Tree {
   static $save = post('/tree', { body: Node });
@@ -198,8 +204,10 @@ class Tree {
 describe('review2: rest client URL building', () => {
   const restApi = bindRest(compose({ Tags, Tree }));
   const doc = openapi(compose({ Tags, Tree })).document as OpenApiDoc;
-  const loopback = (POST: (e: { request: Request }) => Promise<Response>) => (input: RequestInfo | URL, init?: RequestInit) =>
-    POST({ request: new Request(input, init) });
+  const loopback =
+    (POST: (e: { request: Request }) => Promise<Response>) =>
+    (input: RequestInfo | URL, init?: RequestInit) =>
+      POST({ request: new Request(input, init) });
 
   it('endpoint prefix is preserved (path joins UNDER it)', async () => {
     const seen: string[] = [];
@@ -209,7 +217,7 @@ describe('review2: rest client URL building', () => {
       fetch: async (input) => {
         seen.push(new URL(String(input)).pathname);
         return new Response(JSON.stringify({ tag: null }), { status: 200 });
-      },
+      }
     });
     await rpc.Tags.list({ tag: 'x' });
     expect(seen[0]).toBe('/api/v1/tags');
@@ -223,7 +231,7 @@ describe('review2: rest client URL building', () => {
       fetch: async (input) => {
         seen.push(input);
         return new Response(JSON.stringify({ tag: null }), { status: 200 });
-      },
+      }
     });
     await rpc.Tags.list({});
     expect(String(seen[0])).toBe('/api/tags');
@@ -253,21 +261,35 @@ describe('v1-parity: HTTP transport errors', () => {
       endpoint: 'http://localhost/rpc',
       fetch: async () => {
         throw cause;
-      },
+      }
     });
-    await expect(call(rpc)).rejects.toMatchObject({ code: -32000, message: 'ECONNREFUSED', data: cause });
+    await expect(call(rpc)).rejects.toMatchObject({
+      code: -32000,
+      message: 'ECONNREFUSED',
+      data: cause
+    });
   });
 
   // Редирект на login-страницу: финальный ответ — HTML, не формат эндпоинта (decode падает) →
   // навигация. Редирект на валидный API-ответ — обычный результат (тест ниже).
   const loginPage = () =>
-    ({ redirected: true, url: 'http://localhost/login', status: 200, ok: true, headers: new Headers(), text: async () => '<html><body>login</body></html>' }) as unknown as Response;
+    ({
+      redirected: true,
+      url: 'http://localhost/login',
+      status: 200,
+      ok: true,
+      headers: new Headers(),
+      text: async () => '<html><body>login</body></html>'
+    }) as unknown as Response;
 
   it('redirect to a non-API page without location (SSR) → throw with the target in data', async () => {
-    const rpc = jsonrpc<typeof api>({ endpoint: 'http://localhost/rpc', fetch: async () => loginPage() });
+    const rpc = jsonrpc<typeof api>({
+      endpoint: 'http://localhost/rpc',
+      fetch: async () => loginPage()
+    });
     await expect(call(rpc)).rejects.toMatchObject({
       message: 'Redirected to http://localhost/login',
-      data: { status: 200, location: 'http://localhost/login', redirected: true },
+      data: { status: 200, location: 'http://localhost/login', redirected: true }
     });
   });
 
@@ -275,7 +297,10 @@ describe('v1-parity: HTTP transport errors', () => {
     const assign = vi.fn();
     vi.stubGlobal('location', { assign });
     try {
-      const rpc = jsonrpc<typeof api>({ endpoint: 'http://localhost/rpc', fetch: async () => loginPage() });
+      const rpc = jsonrpc<typeof api>({
+        endpoint: 'http://localhost/rpc',
+        fetch: async () => loginPage()
+      });
       await expect(call(rpc)).rejects.toThrow('Redirected');
       expect(assign).toHaveBeenCalledWith('http://localhost/login');
     } finally {
@@ -290,7 +315,14 @@ describe('v1-parity: HTTP transport errors', () => {
       const rpc = jsonrpc<typeof api>({
         endpoint: 'http://localhost/rpc',
         fetch: async () =>
-          ({ redirected: true, url: 'http://localhost/rpc', status: 200, ok: true, headers: new Headers(), text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: 2 }) }) as unknown as Response,
+          ({
+            redirected: true,
+            url: 'http://localhost/rpc',
+            status: 200,
+            ok: true,
+            headers: new Headers(),
+            text: async () => JSON.stringify({ jsonrpc: '2.0', id: 1, result: 2 })
+          }) as unknown as Response
       });
       expect(await call(rpc)).toBe(2);
       expect(assign).not.toHaveBeenCalled();
@@ -305,9 +337,18 @@ describe('v1-parity: HTTP transport errors', () => {
       const html = '<html><body><h1>500</h1><p>db-host-1 failed</p></body></html>';
       const rpc = jsonrpc<typeof api>({
         endpoint: 'http://localhost/rpc',
-        fetch: async () => new Response(html, { status: 500, statusText: 'Internal Server Error', headers: { 'content-type': 'text/html' } }),
+        fetch: async () =>
+          new Response(html, {
+            status: 500,
+            statusText: 'Internal Server Error',
+            headers: { 'content-type': 'text/html' }
+          })
       });
-      await expect(call(rpc)).rejects.toMatchObject({ status: 500, message: 'HTTP 500', data: { body: html } });
+      await expect(call(rpc)).rejects.toMatchObject({
+        status: 500,
+        message: 'HTTP 500',
+        data: { body: html }
+      });
       const logged = String(spy.mock.calls[0]?.[0]);
       expect(logged).toContain('HTTP 500 Internal Server Error');
       // SSR-safe: the body preview, host detail and URL must not reach the log.
@@ -322,7 +363,7 @@ describe('v1-parity: HTTP transport errors', () => {
   it('2xx with a non-format body → RpcError.parseError (-32700)', async () => {
     const rpc = jsonrpc<typeof api>({
       endpoint: 'http://localhost/rpc',
-      fetch: async () => new Response('not json', { status: 200 }),
+      fetch: async () => new Response('not json', { status: 200 })
     });
     await expect(call(rpc)).rejects.toMatchObject({ code: -32700, message: 'Invalid response' });
   });
@@ -336,9 +377,18 @@ describe('v1-parity: HTTP transport errors', () => {
       const rpc = rest<typeof restApi>({
         endpoint: 'http://localhost',
         doc,
-        fetch: async () => new Response(html, { status: 504, statusText: 'Gateway Timeout', headers: { 'content-type': 'text/html' } }),
+        fetch: async () =>
+          new Response(html, {
+            status: 504,
+            statusText: 'Gateway Timeout',
+            headers: { 'content-type': 'text/html' }
+          })
       });
-      await expect(rpc.Tags.list({})).rejects.toMatchObject({ status: 504, message: 'HTTP 504', body: html });
+      await expect(rpc.Tags.list({})).rejects.toMatchObject({
+        status: 504,
+        message: 'HTTP 504',
+        body: html
+      });
     } finally {
       spy.mockRestore();
     }
@@ -356,7 +406,7 @@ describe('review2: WS client ids and timeout', () => {
       },
       onMessage: (h: (data: string | Uint8Array) => void | Promise<void>) => {
         handlers.push(h);
-      },
+      }
     };
     s.send = (d) => {
       for (const h of handlers) void h(d);
@@ -364,7 +414,10 @@ describe('review2: WS client ids and timeout', () => {
     serveWs(api, s);
     const rpc1 = jsonrpc<typeof api>({ socket: c });
     const rpc2 = jsonrpc<typeof api>({ socket: c });
-    const [r1, r2] = await Promise.all([rpc1.Math.add({ a: 1, b: 1 }), rpc2.Math.add({ a: 2, b: 2 })]);
+    const [r1, r2] = await Promise.all([
+      rpc1.Math.add({ a: 1, b: 1 }),
+      rpc2.Math.add({ a: 2, b: 2 })
+    ]);
     expect(r1).toBe(2);
     expect(r2).toBe(4);
   });
@@ -406,7 +459,7 @@ describe('S11: rest client path params', () => {
     const rpc = rest<typeof restApi>({
       endpoint: 'http://localhost',
       doc,
-      fetch: async () => new Response('{}', { status: 200 }),
+      fetch: async () => new Response('{}', { status: 200 })
     });
     await expect(rpc.Items.get({} as never)).rejects.toThrow(/Missing path parameter "id"/);
   });
@@ -425,7 +478,7 @@ describe('C24: rest client non-object body', () => {
     const rpc = rest<typeof restApi>({
       endpoint: 'http://localhost',
       doc,
-      fetch: (input, init) => REST({ request: new Request(input, init) }),
+      fetch: (input, init) => REST({ request: new Request(input, init) })
     });
     expect(await rpc.Batch.sum({ body: [1, 2, 3] })).toBe(6);
   });

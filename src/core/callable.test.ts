@@ -54,24 +54,27 @@ class Plain {
 class Catalog {
   static $getItem = get('/items/{item_id}', {
     query: z.object({ q: z.string().optional() }),
-    resp: { 200: z.object({ id: z.string(), name: z.string() }) },
+    resp: { 200: z.object({ id: z.string(), name: z.string() }) }
   });
   getItem = Catalog.$getItem(async ({ item_id, q }) => ({
     id: item_id,
-    name: `item ${item_id}${q ? ` (${q})` : ''}`,
+    name: `item ${item_id}${q ? ` (${q})` : ''}`
   }));
 
   static $createItem = post('/items', {
     body: z.object({ name: z.string() }),
     resp: { 201: z.object({ id: z.string(), name: z.string() }) },
-    status: 201,
+    status: 201
   });
   createItem = Catalog.$createItem(async ({ name }) => ({ id: 'new', name }));
 }
 
 // Stream: async-генератор, контекстный тип события из event.
 class Ticker {
-  static $countdown = stream({ in: z.object({ from: z.number() }), event: z.object({ n: z.number() }) });
+  static $countdown = stream({
+    in: z.object({ from: z.number() }),
+    event: z.object({ n: z.number() })
+  });
   countdown = Ticker.$countdown(async function* ({ from }) {
     for (let n = from; n > 0; n--) yield { n };
   });
@@ -86,21 +89,39 @@ const reportIn = z.tuple([
   z.array(z.string()), // metrics
   z.record(z.string(), z.string()), // filters
   z.number().optional(), // limit
-  z.number().optional(), // offset
+  z.number().optional() // offset
 ]);
 const reportOut = z.object({ rows: z.array(z.record(z.string(), z.unknown())), total: z.number() });
 
 class Analytics {
   static $report = fn({ in: reportIn, out: reportOut, desc: 'Сводный отчёт' });
-  report = Analytics.$report(async (dataset, from, to, granularity, metrics, filters, limit, offset) => {
-    const rows = metrics.map((metric) => ({ dataset, from, to, granularity, metric, ...filters }));
-    return { rows: rows.slice(offset ?? 0, (offset ?? 0) + (limit ?? 10)), total: rows.length };
-  });
+  report = Analytics.$report(
+    async (dataset, from, to, granularity, metrics, filters, limit, offset) => {
+      const rows = metrics.map((metric) => ({
+        dataset,
+        from,
+        to,
+        granularity,
+        metric,
+        ...filters
+      }));
+      return { rows: rows.slice(offset ?? 0, (offset ?? 0) + (limit ?? 10)), total: rows.length };
+    }
+  );
 }
 
 class AnalyticsAnnotated {
   static $report = fn({ in: reportIn, out: reportOut, desc: 'Сводный отчёт' });
-  report: typeof AnalyticsAnnotated.$report.fn = async (dataset, from, to, granularity, metrics, filters, limit, offset) => {
+  report: typeof AnalyticsAnnotated.$report.fn = async (
+    dataset,
+    from,
+    to,
+    granularity,
+    metrics,
+    filters,
+    limit,
+    offset
+  ) => {
     const rows = metrics.map((metric) => ({ dataset, from, to, granularity, metric, ...filters }));
     return { rows: rows.slice(offset ?? 0, (offset ?? 0) + (limit ?? 10)), total: rows.length };
   };
@@ -108,11 +129,15 @@ class AnalyticsAnnotated {
 
 // --- type-level прувы (Equal) — проверяются и tsc, и тестом ниже ---
 
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 const _helloArgs: Equal<Parameters<InstanceType<typeof Say>['hello']>, [string]> = true;
 const _helloRet: Equal<ReturnType<InstanceType<typeof Say>['hello']>, Promise<string>> = true;
-const _addArgs: Equal<Parameters<InstanceType<typeof Math>['add']>, [{ a: number; b: number }]> = true;
+const _addArgs: Equal<
+  Parameters<InstanceType<typeof Math>['add']>,
+  [{ a: number; b: number }]
+> = true;
 const _repeatArgs: Equal<Parameters<InstanceType<typeof Math>['repeat']>, [string, number]> = true;
 const _sumAllArgs: Equal<Parameters<InstanceType<typeof Math>['sumAll']>, [number[]]> = true;
 const _getItemArgs: Equal<
@@ -120,11 +145,23 @@ const _getItemArgs: Equal<
   [{ item_id: string } & { q?: string | undefined }]
 > = true;
 // Клиентская проекция: поле-обработчик остаётся функцией, Client выводит Promise<out>.
-const _clientRet: Equal<ReturnType<Client<{ Say: typeof Say }>['Say']['hello']>, Promise<string>> = true;
+const _clientRet: Equal<
+  ReturnType<Client<{ Say: typeof Say }>['Say']['hello']>,
+  Promise<string>
+> = true;
 // Большие сигнатуры: optional-хвост выводится полностью, формы дают идентичные типы.
 const _reportArgs: Equal<
   Parameters<InstanceType<typeof Analytics>['report']>,
-  [string, string, string, 'day' | 'week' | 'month', string[], Record<string, string>, (number | undefined)?, (number | undefined)?]
+  [
+    string,
+    string,
+    string,
+    'day' | 'week' | 'month',
+    string[],
+    Record<string, string>,
+    (number | undefined)?,
+    (number | undefined)?
+  ]
 > = true;
 const _reportSame: Equal<
   Parameters<InstanceType<typeof Analytics>['report']>,
@@ -141,7 +178,7 @@ test('type-level proofs: callable и аннотация дают идентич�
     _getItemArgs,
     _clientRet,
     _reportArgs,
-    _reportSame,
+    _reportSame
   ]).toEqual(Array(9).fill(true));
 });
 
@@ -158,11 +195,13 @@ Ticker.$countdown(async function* () {
 });
 // @ts-expect-error — неверный тип path-параметра
 Catalog.$getItem(async ({ item_id }: { item_id: number }) => ({ id: String(item_id), name: 'x' }));
-// @ts-expect-error — limit должен быть number, не string (8-позиционная сигнатура)
-Analytics.$report(async (_dataset, _from, _to, _granularity, _metrics, _filters, _limit: string) => {
-  void _limit;
-  return { rows: [], total: 0 };
-});
+Analytics.$report(
+  // @ts-expect-error — limit должен быть number, не string (8-позиционная сигнатура)
+  async (_dataset, _from, _to, _granularity, _metrics, _filters, _limit: string) => {
+    void _limit;
+    return { rows: [], total: 0 };
+  }
+);
 
 test('declaration is a callable function carrying the contract; fn stays phantom', () => {
   expect(typeof Say.$hello).toBe('function');
@@ -175,19 +214,35 @@ test('declaration is a callable function carrying the contract; fn stays phantom
   expect('fn' in decl).toBe(false);
   // REST-декларация тоже callable и несёт rest-мету.
   expect(typeof Catalog.$getItem).toBe('function');
-  expect((Catalog.$getItem as unknown as { rest: { endpoint: string } }).rest.endpoint).toBe('/items/{item_id}');
+  expect((Catalog.$getItem as unknown as { rest: { endpoint: string } }).rest.endpoint).toBe(
+    '/items/{item_id}'
+  );
 });
 
 const exec = envelope({ Say, Math, Legacy, Plain }, {});
 
 test('compose registers callable declarations; wire calls work', async () => {
-  expect(await exec({ method: 'Say.hello', params: ['Ada'], id: 1 })).toMatchObject({ result: 'Hello, Ada!' });
-  expect(await exec({ method: 'Math.add', params: { a: 2, b: 3 }, id: 2 })).toMatchObject({ result: 5 });
-  expect(await exec({ method: 'Math.repeat', params: ['ab', 3], id: 3 })).toMatchObject({ result: 'ababab' });
-  expect(await exec({ method: 'Math.sumAll', params: [[1, 2, 3]], id: 4 })).toMatchObject({ result: 6 });
-  expect(await exec({ method: 'Legacy.echo', params: ['coexist'], id: 5 })).toMatchObject({ result: 'coexist' });
-  expect(await exec({ method: 'Legacy.shout', params: ['coexist'], id: 6 })).toMatchObject({ result: 'COEXIST' });
-  expect(await exec({ method: 'Plain.raw', params: ['object-contract'], id: 7 })).toMatchObject({ result: 'object-contract' });
+  expect(await exec({ method: 'Say.hello', params: ['Ada'], id: 1 })).toMatchObject({
+    result: 'Hello, Ada!'
+  });
+  expect(await exec({ method: 'Math.add', params: { a: 2, b: 3 }, id: 2 })).toMatchObject({
+    result: 5
+  });
+  expect(await exec({ method: 'Math.repeat', params: ['ab', 3], id: 3 })).toMatchObject({
+    result: 'ababab'
+  });
+  expect(await exec({ method: 'Math.sumAll', params: [[1, 2, 3]], id: 4 })).toMatchObject({
+    result: 6
+  });
+  expect(await exec({ method: 'Legacy.echo', params: ['coexist'], id: 5 })).toMatchObject({
+    result: 'coexist'
+  });
+  expect(await exec({ method: 'Legacy.shout', params: ['coexist'], id: 6 })).toMatchObject({
+    result: 'COEXIST'
+  });
+  expect(await exec({ method: 'Plain.raw', params: ['object-contract'], id: 7 })).toMatchObject({
+    result: 'object-contract'
+  });
 });
 
 test('input validation still enforced through the contract on the function', async () => {
@@ -205,15 +260,27 @@ test('void input and DI-this through callable arrows', async () => {
 
 test('REST callable: slices validated, status map honoured', async () => {
   const api = rest(compose({ Catalog }));
-  const got = await api.http.handle({ method: 'GET', url: 'http://localhost/items/42?q=widget', body: {} });
+  const got = await api.http.handle({
+    method: 'GET',
+    url: 'http://localhost/items/42?q=widget',
+    body: {}
+  });
   expect(got.status).toBe(200);
   expect(got.body).toEqual({ id: '42', name: 'item 42 (widget)' });
 
-  const created = await api.http.handle({ method: 'POST', url: 'http://localhost/items', body: { name: 'widget' } });
+  const created = await api.http.handle({
+    method: 'POST',
+    url: 'http://localhost/items',
+    body: { name: 'widget' }
+  });
   expect(created.status).toBe(201);
   expect(created.body).toEqual({ id: 'new', name: 'widget' });
 
-  const bad = await api.http.handle({ method: 'POST', url: 'http://localhost/items', body: { name: 42 } });
+  const bad = await api.http.handle({
+    method: 'POST',
+    url: 'http://localhost/items',
+    body: { name: 42 }
+  });
   expect(bad.status).toBe(422);
 });
 
@@ -226,12 +293,28 @@ test('stream callable: bare events in order', async () => {
 
 test('big signatures: 8 positional args with optional tail, both forms identical at runtime', async () => {
   const c = compose({ Analytics, AnalyticsAnnotated });
-  const reportArgs = ['sales', '2026-01-01', '2026-01-31', 'week', ['revenue', 'orders'], { region: 'eu' }, 2, 0];
+  const reportArgs = [
+    'sales',
+    '2026-01-01',
+    '2026-01-31',
+    'week',
+    ['revenue', 'orders'],
+    { region: 'eu' },
+    2,
+    0
+  ];
   const full = await c.call('Analytics.report', reportArgs);
   expect(full).toEqual(await c.call('AnalyticsAnnotated.report', reportArgs));
   expect((full as { total: number }).total).toBe(2);
 
-  const short = await c.call('Analytics.report', ['sales', '2026-01-01', '2026-01-31', 'week', ['revenue'], {}]);
+  const short = await c.call('Analytics.report', [
+    'sales',
+    '2026-01-01',
+    '2026-01-31',
+    'week',
+    ['revenue'],
+    {}
+  ]);
   expect((short as { total: number }).total).toBe(1);
 });
 

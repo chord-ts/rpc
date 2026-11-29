@@ -12,7 +12,9 @@ import { ZodAdapter } from '../schemas/zod';
 // --- B9: рекурсивная схема → $defs hoisted, все $ref резолвятся ---
 
 type NodeT = { value: number; children: NodeT[] };
-const Node: z.ZodType<NodeT> = z.lazy(() => z.object({ value: z.number(), children: z.array(Node) }));
+const Node: z.ZodType<NodeT> = z.lazy(() =>
+  z.object({ value: z.number(), children: z.array(Node) })
+);
 
 class Tree {
   // reuse of Node in two fields → zod emits $defs/__schema0 with #/$defs refs (the B9 case).
@@ -32,11 +34,17 @@ function collectRefs(node: unknown, refs: string[]): void {
 }
 
 test('B9: OpenRPC document has no dangling #/$defs refs; all refs resolve to components.schemas', () => {
-  const doc = openrpc(compose({ Tree }, { schemas: new ZodAdapter() })).document as Record<string, unknown>;
+  const doc = openrpc(compose({ Tree }, { schemas: new ZodAdapter() })).document as Record<
+    string,
+    unknown
+  >;
   const refs: string[] = [];
   collectRefs(doc, refs);
   expect(refs.some((r) => r.startsWith('#/$defs/'))).toBe(false);
-  const schemas = ((doc.components as Record<string, unknown>)?.schemas ?? {}) as Record<string, unknown>;
+  const schemas = ((doc.components as Record<string, unknown>)?.schemas ?? {}) as Record<
+    string,
+    unknown
+  >;
   expect(Object.keys(schemas).length).toBeGreaterThan(0);
   for (const r of refs) {
     if (r.startsWith('#/components/schemas/')) {
@@ -59,7 +67,10 @@ function expectNoDanglingRefs(doc: Record<string, unknown>): void {
   collectRefs(doc, refs);
   expect(refs).not.toContain('#');
   expect(refs.some((r) => r.startsWith('#/$defs/'))).toBe(false);
-  const schemas = ((doc.components as Record<string, unknown>)?.schemas ?? {}) as Record<string, unknown>;
+  const schemas = ((doc.components as Record<string, unknown>)?.schemas ?? {}) as Record<
+    string,
+    unknown
+  >;
   for (const r of refs) {
     if (r.startsWith('#/components/schemas/')) {
       expect(schemas[r.slice('#/components/schemas/'.length)]).toBeDefined();
@@ -68,9 +79,15 @@ function expectNoDanglingRefs(doc: Record<string, unknown>): void {
 }
 
 test('review2: OpenAPI hoists $defs into components.schemas — no dangling refs', () => {
-  const doc = openapi(compose({ TreeRest }, { schemas: new ZodAdapter() })).document as Record<string, unknown>;
+  const doc = openapi(compose({ TreeRest }, { schemas: new ZodAdapter() })).document as Record<
+    string,
+    unknown
+  >;
   expectNoDanglingRefs(doc);
-  const schemas = ((doc.components as Record<string, unknown>)?.schemas ?? {}) as Record<string, unknown>;
+  const schemas = ((doc.components as Record<string, unknown>)?.schemas ?? {}) as Record<
+    string,
+    unknown
+  >;
   expect(Object.keys(schemas).length).toBeGreaterThan(0);
 });
 
@@ -79,9 +96,13 @@ test('review2: recursive root ($ref:"#") is hoisted and rewritten in OpenRPC and
     static $node = fn({ in: Node, out: z.object({ ok: z.boolean() }) });
     node = Rec.$node(async () => ({ ok: true }));
   }
-  const openrpcDoc = openrpc(compose({ Rec }, { schemas: new ZodAdapter() })).document as Record<string, unknown>;
+  const openrpcDoc = openrpc(compose({ Rec }, { schemas: new ZodAdapter() })).document as Record<
+    string,
+    unknown
+  >;
   expectNoDanglingRefs(openrpcDoc);
-  const openapiDoc = openapi(compose({ TreeRest }, { schemas: new ZodAdapter() })).document as Record<string, unknown>;
+  const openapiDoc = openapi(compose({ TreeRest }, { schemas: new ZodAdapter() }))
+    .document as Record<string, unknown>;
   expectNoDanglingRefs(openapiDoc);
 });
 
@@ -91,7 +112,7 @@ class Media {
   static $thumb = fn({
     in: z.object({ id: z.string() }),
     out: z.object({ at: z.date() }),
-    mcp: { name: 'thumbnail', title: 'Thumb' },
+    mcp: { name: 'thumbnail', title: 'Thumb' }
   });
   thumb = Media.$thumb(async () => ({ at: new Date('2026-01-01T00:00:00Z') }));
 
@@ -101,8 +122,14 @@ class Media {
 
 interface Registered {
   name: string;
-  config: { title?: string; inputSchema: { '~standard': { jsonSchema?: { output: (o: { target: string }) => unknown } } } };
-  handler: (args: unknown, ctx: { http?: { req?: Request } }) => Promise<{ content: { text: string }[] }>;
+  config: {
+    title?: string;
+    inputSchema: { '~standard': { jsonSchema?: { output: (o: { target: string }) => unknown } } };
+  };
+  handler: (
+    args: unknown,
+    ctx: { http?: { req?: Request } }
+  ) => Promise<{ content: { text: string }[] }>;
 }
 
 function fakeServer() {
@@ -111,7 +138,7 @@ function fakeServer() {
     registered,
     registerTool(name: string, config: Registered['config'], handler: Registered['handler']) {
       registered.push({ name, config, handler });
-    },
+    }
   };
 }
 
@@ -156,19 +183,29 @@ test('H6: advertised inputSchema jsonSchema does not throw on void/Date (adapter
 
 test('C17: mcpTools keeps user mcp.annotations; REST verbs fall back to spec hints', () => {
   class Ro {
-    static $ro = fn({ in: z.void(), out: z.string(), mcp: { name: 'ro', annotations: { readOnlyHint: true, openWorldHint: false } } });
+    static $ro = fn({
+      in: z.void(),
+      out: z.string(),
+      mcp: { name: 'ro', annotations: { readOnlyHint: true, openWorldHint: false } }
+    });
     ro = Ro.$ro(async () => 'x');
   }
   class List {
     static $list = get('/list', { resp: { 200: z.string() } });
     list = List.$list(async () => 'x');
   }
-  const tools = mcpTools(compose({ Ro, List }, { schemas: new ZodAdapter() })).document.tools as Array<{
+  const tools = mcpTools(compose({ Ro, List }, { schemas: new ZodAdapter() })).document
+    .tools as Array<{
     name: string;
     annotations?: Record<string, boolean>;
   }>;
-  expect(tools.find((t) => t.name === 'ro')!.annotations).toEqual({ readOnlyHint: true, openWorldHint: false });
-  expect(tools.find((t) => t.name === 'List_list')!.annotations).toMatchObject({ readOnlyHint: true });
+  expect(tools.find((t) => t.name === 'ro')!.annotations).toEqual({
+    readOnlyHint: true,
+    openWorldHint: false
+  });
+  expect(tools.find((t) => t.name === 'List_list')!.annotations).toMatchObject({
+    readOnlyHint: true
+  });
 });
 
 test('io: ZodAdapter input vs output for .default()', () => {

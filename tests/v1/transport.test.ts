@@ -4,9 +4,14 @@ import { defaultTransport } from '../../src/v1/client/defaults';
 // Обработка HTTP-статусов v1-транспортом: редирект → навигация браузера; error-статус → сырая
 // страница ошибки с предпросмотром в лог, упаковка в ошибку БЕЗ JSON-парсинга; успех → JSON-RPC парс.
 const format = { parse: (r: Response) => r.json(), stringify: (v: unknown) => JSON.stringify(v) };
-const call = (): Promise<any> => defaultTransport({ route: '/rpc', body: {}, format }) as Promise<any>;
+const call = (): Promise<any> =>
+  defaultTransport({ route: '/rpc', body: {}, format }) as Promise<any>;
 const json = (obj: unknown, status = 200, statusText = '') =>
-  new Response(JSON.stringify(obj), { status, statusText, headers: { 'content-type': 'application/json' } });
+  new Response(JSON.stringify(obj), {
+    status,
+    statusText,
+    headers: { 'content-type': 'application/json' }
+  });
 const redirected = (url: string) => {
   const r = new Response('', { status: 200 });
   Object.defineProperty(r, 'redirected', { value: true });
@@ -26,7 +31,9 @@ describe('v1 defaultTransport status handling', () => {
   });
 
   it('2xx JSON-RPC error in body parsed normally', async () => {
-    vi.stubGlobal('fetch', async () => json({ jsonrpc: '2.0', error: { code: -32601, message: 'Method not found' }, id: 1 }));
+    vi.stubGlobal('fetch', async () =>
+      json({ jsonrpc: '2.0', error: { code: -32601, message: 'Method not found' }, id: 1 })
+    );
     expect((await call()).error.code).toBe(-32601);
   });
 
@@ -48,7 +55,13 @@ describe('v1 defaultTransport status handling', () => {
 
   it('non-2xx wrapped as status error WITHOUT JSON parse + log preview', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', async () => json({ jsonrpc: '2.0', error: { code: -32602, message: 'Invalid params' } }, 400, 'Bad Request'));
+    vi.stubGlobal('fetch', async () =>
+      json(
+        { jsonrpc: '2.0', error: { code: -32602, message: 'Invalid params' } },
+        400,
+        'Bad Request'
+      )
+    );
     const res = await call();
     expect(res.error.code).toBe(400);
     expect(res.error.message).toBe('Bad Request');
@@ -58,7 +71,15 @@ describe('v1 defaultTransport status handling', () => {
 
   it('non-JSON error page wrapped raw + trimmed preview and headers logged', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', async () => new Response('<html><body>error page</body></html>', { status: 500, statusText: 'Internal Server Error', headers: { 'content-type': 'text/html' } }));
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response('<html><body>error page</body></html>', {
+          status: 500,
+          statusText: 'Internal Server Error',
+          headers: { 'content-type': 'text/html' }
+        })
+    );
     const res = await call();
     expect(res.error.code).toBe(500);
     expect(res.error.message).toBe('Internal Server Error');
@@ -72,7 +93,9 @@ describe('v1 defaultTransport status handling', () => {
   });
 
   it('network failure surfaced as error', async () => {
-    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('Failed to fetch');
+    });
     expect((await call()).error.message).toBe('Failed to fetch');
   });
 });

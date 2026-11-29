@@ -11,7 +11,7 @@ type Event = { locals: Ctx; logger: Logger };
 export class Say {
   constructor(
     public readonly ctx: Ctx,
-    public readonly logger: Logger,
+    public readonly logger: Logger
   ) {}
 
   static $hello = fn({ in: z.string(), out: z.string() });
@@ -25,10 +25,12 @@ export class Say {
     return `plain ${name}`;
   }
 
+  // oxlint-disable-next-line no-unused-private-class-members -- fixture: private members must not leak into the public wire contract
   #greet(name: string): string {
     return `Hello, ${name}!`;
   }
 
+  // oxlint-disable-next-line no-unused-private-class-members -- fixture: private members must not leak into the public wire contract
   #helper(): string {
     return 'internal';
   }
@@ -37,15 +39,15 @@ export class Say {
 function makeEvent(logs: string[]): Event {
   return {
     locals: { user: { id: '1', name: 'dmdin' } },
-    logger: { log: (msg) => logs.push(msg) },
+    logger: { log: (msg) => logs.push(msg) }
   };
 }
 
 const options = {
   inject: {
     ctx: (e: Event) => e.locals,
-    logger: (e: Event) => e.logger,
-  },
+    logger: (e: Event) => e.logger
+  }
 };
 function composer() {
   return compose({ Say }, options);
@@ -108,7 +110,8 @@ class MangledAnnotated {
     this.ctx = t;
   }
   static $hello = fn({ in: z.string(), out: z.string() });
-  hello: typeof MangledAnnotated.$hello.fn = async (name) => `hello ${name} as ${this.ctx.user.name}`;
+  hello: typeof MangledAnnotated.$hello.fn = async (name) =>
+    `hello ${name} as ${this.ctx.user.name}`;
 }
 
 test('DI: mangled parameter name fails at compose and suggests $constructor', () => {
@@ -131,15 +134,24 @@ test('DI: static $constructor restores injection under mangled parameter names',
 test('DI: real terser minification — guard without $constructor, injection works with it', async () => {
   const body = `constructor(ctx) { this.ctx = ctx; } async hello(name) { return 'hi ' + name + ' as ' + this.ctx.user.name; }`;
   const minifiedClass = async (src: string) => {
-    const { code } = await minify(`${src} export { S };`, { mangle: true, compress: true, ecma: 2020, module: true });
+    const { code } = await minify(`${src} export { S };`, {
+      mangle: true,
+      compress: true,
+      ecma: 2020,
+      module: true
+    });
     const mod = await import(`data:text/javascript,${encodeURIComponent(code!)}`);
     return mod.S as AnyCtor;
   };
 
   const MangledReal = await minifiedClass(`class S { ${body} }`);
-  expect(() => compose({ MangledReal }, { inject: { ctx: (e: Event) => e.locals } })).toThrow(/\$constructor/);
+  expect(() => compose({ MangledReal }, { inject: { ctx: (e: Event) => e.locals } })).toThrow(
+    /\$constructor/
+  );
 
   const AnnotatedReal = await minifiedClass(`class S { static $constructor = ['ctx']; ${body} }`);
   const c = compose({ AnnotatedReal }, { inject: { ctx: (e: Event) => e.locals } });
-  expect(await c.call('AnnotatedReal.hello', 'world', { ctx: makeEvent([]) })).toBe('hi world as dmdin');
+  expect(await c.call('AnnotatedReal.hello', 'world', { ctx: makeEvent([]) })).toBe(
+    'hi world as dmdin'
+  );
 });

@@ -19,7 +19,9 @@ import type { AnySchema, ServiceMap, Core } from '../../../src';
 
 const CAP = Symbol.for('chord.capability');
 
-export function capability<C extends new (...args: any[]) => any>(ctor: C): AnySchema<InstanceType<C>> {
+export function capability<C extends new (...args: any[]) => any>(
+  ctor: C
+): AnySchema<InstanceType<C>> {
   return {
     '~standard': {
       version: 1,
@@ -29,8 +31,8 @@ export function capability<C extends new (...args: any[]) => any>(ctor: C): AnyS
           return { value: { [CAP]: value } as unknown as InstanceType<C> };
         }
         return { issues: [{ message: 'expected a capability object' }] };
-      },
-    },
+      }
+    }
   };
 }
 
@@ -96,7 +98,9 @@ export function capnweb<S extends ServiceMap>(core: Core<S>): ServerSession<S> {
           if ('get' in step) {
             value = (value as Record<string, unknown>)[step.get];
           } else {
-            value = await (value as Record<string, (...a: unknown[]) => unknown>)[step.call](...step.args);
+            value = await (value as Record<string, (...a: unknown[]) => unknown>)[step.call](
+              ...step.args
+            );
           }
         }
         if (value && typeof value === 'object' && CAP in value) {
@@ -108,7 +112,7 @@ export function capnweb<S extends ServiceMap>(core: Core<S>): ServerSession<S> {
         }
       }
       return results.slice(results.length - batch.length);
-    },
+    }
   };
   return session;
 }
@@ -127,7 +131,9 @@ type Pipelined<T> = T extends (...args: infer A) => infer R
 export type RpcPromise<T> = Promise<T> & (T extends object ? Pipelined<T> : unknown);
 
 type RemoteSvc<T> = {
-  [M in MethodKeys<T>]: T[M] extends (...args: infer A) => infer R ? (...args: A) => RpcPromise<Awaited<R>> : never;
+  [M in MethodKeys<T>]: T[M] extends (...args: infer A) => infer R
+    ? (...args: A) => RpcPromise<Awaited<R>>
+    : never;
 };
 export type Session<S extends ServiceMap> = { [K in keyof S]: RemoteSvc<InstanceType<S[K]>> };
 
@@ -142,9 +148,11 @@ interface Node {
 // connect(server) выводит S из сессии (тип берётся от composer); connect<S>(send) — для удалённого
 // сервера, где S задаётся явно (из URL тип не вывести).
 export function connect<S extends ServiceMap>(session: ServerSession<S>): Session<S>;
-export function connect<S extends ServiceMap>(send: (batch: Batch) => Promise<unknown[]>): Session<S>;
 export function connect<S extends ServiceMap>(
-  arg: ServerSession<S> | ((batch: Batch) => Promise<unknown[]>),
+  send: (batch: Batch) => Promise<unknown[]>
+): Session<S>;
+export function connect<S extends ServiceMap>(
+  arg: ServerSession<S> | ((batch: Batch) => Promise<unknown[]>)
 ): Session<S> {
   const send = typeof arg === 'function' ? arg : (batch: Batch) => arg.resolve(batch);
   const paths: Path[] = [];
@@ -162,8 +170,12 @@ export function connect<S extends ServiceMap>(
       });
       flight = { promise, base };
       promise.then(
-        () => { flight = undefined; },
-        () => { flight = undefined; },
+        () => {
+          flight = undefined;
+        },
+        () => {
+          flight = undefined;
+        }
       );
     }
     return flight;
@@ -188,7 +200,9 @@ export function connect<S extends ServiceMap>(
             f.promise.then((rs) => {
               const r = rs[id - f.base];
               // capability → стаб: база = этот узел, шаги дальше относительны.
-              resolve(r && typeof r === 'object' && '$cap' in r ? make({ base: node, steps: [] }) : r);
+              resolve(
+                r && typeof r === 'object' && '$cap' in r ? make({ base: node, steps: [] }) : r
+              );
             }, reject);
           };
         }
@@ -197,8 +211,11 @@ export function connect<S extends ServiceMap>(
       },
       apply(_t, _this, args) {
         // Вызов заменяет последний get-шаг (имя метода) на call — иначе 'Service.method.method'.
-        return make({ base: node.base, steps: [...node.steps.slice(0, -1), { call: callName!, args }] });
-      },
+        return make({
+          base: node.base,
+          steps: [...node.steps.slice(0, -1), { call: callName!, args }]
+        });
+      }
     });
 
   return make({ base: null, steps: [] }) as Session<S>;

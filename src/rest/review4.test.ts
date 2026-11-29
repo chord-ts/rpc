@@ -9,14 +9,14 @@ import { get, post, rest, HttpError } from '@/rest';
 const req = (method: string, path: string, body?: unknown): TransportRequest => ({
   method,
   url: `http://localhost${path}`,
-  body,
+  body
 });
 
 test('#4: a query key colliding with a validated body field is rejected (422)', async () => {
   class Charge {
     static $charge = post('/charge', {
       body: z.object({ amount: z.number().positive() }),
-      query: z.looseObject({ ref: z.string().optional() }),
+      query: z.looseObject({ ref: z.string().optional() })
     });
     charge = Charge.$charge(async ({ amount }: { amount: number }) => ({ amount }));
   }
@@ -74,7 +74,9 @@ test('#7: declared array query fields round-trip (single, repeated, empty)', asy
   }
   const api = rest(compose({ List }));
   expect((await api.http.handle(req('GET', '/list?tag=a'))).body).toEqual({ tag: ['a'] });
-  expect((await api.http.handle(req('GET', '/list?tag=a&tag=b'))).body).toEqual({ tag: ['a', 'b'] });
+  expect((await api.http.handle(req('GET', '/list?tag=a&tag=b'))).body).toEqual({
+    tag: ['a', 'b']
+  });
   expect((await api.http.handle(req('GET', '/list'))).body).toEqual({ tag: [] });
 });
 

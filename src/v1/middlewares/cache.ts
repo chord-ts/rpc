@@ -22,19 +22,17 @@ export function callToKey({ method, params }: IRPC.Call<unknown>): string {
  * representing the time in milliseconds, or as a string representing a duration (e.g. "1h" for 1 hour,
  * @returns The function `cacheMiddleware` returns a middleware function.
  */
-export function cacheMiddleware(cache: ICache, ttl?: number | string): Middleware<Record<string, unknown>, Record<string, unknown>, Record<string, unknown>> {
+export function cacheMiddleware(
+  cache: ICache,
+  ttl?: number | string
+): Middleware<Record<string, unknown>, Record<string, unknown>, Record<string, unknown>> {
   // TODO
-  return async function cacheIntercept(
-    event,
-    ctx,
-    next
-  ) {
-
+  return async function cacheIntercept(event, ctx, next) {
     // if (!event?.call || !event?.methodDesc)
     //   throw TypeError('Cache Middleware can work only with RPC methods, not the Composer!');
     const { target, descriptor } = ctx.methodDesc as MethodDescription;
 
-    const call = ctx.body as Request<Value[]>
+    const call = ctx.body as Request<Value[]>;
     const cacheKey = callToKey(call as IRPC.Call<unknown>);
     const stored = await cache
       .get(cacheKey)
@@ -50,7 +48,7 @@ export function cacheMiddleware(cache: ICache, ttl?: number | string): Middlewar
     let resp;
     let result;
     try {
-      await next()
+      await next();
       result = await descriptor.value.apply(target, call.params);
       resp = buildResponse({
         request: ctx.body as Request<Value[]>,
@@ -69,4 +67,3 @@ export function cacheMiddleware(cache: ICache, ttl?: number | string): Middlewar
     return resp;
   };
 }
-

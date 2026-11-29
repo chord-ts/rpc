@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "cacheMiddleware"
+title: 'cacheMiddleware'
 ---
 
 > **cacheMiddleware**(`cache`, `ttl`?): `Middleware`

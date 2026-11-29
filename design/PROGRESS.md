@@ -35,6 +35,7 @@
 node16-from-CJS / node16-from-ESM / bundler — все 🟢), `require('@chord-ts/rpc')` smoke прошёл.
 
 **Блокеры (исправлено):**
+
 - **#2 граница биндинга:** `jsonrpc` диспатчит только fn/stream; REST-метод по имени → `-32601`,
   явный opt-in `jsonrpc(composer, { includeRest: true })`. MIGRATION приведён в соответствие.
 - **#3 клиентское тело:** record/union/intersection body (без `properties`) шлётся плоско — все поля
@@ -67,6 +68,7 @@ object-схема omitted/`[]` → `{}` (классификация `inputKind`,
 #7 — absent → `[]`; #2 — только свои эндпоинты + opt-in.
 
 **Отложено в долг (дизайн-уровень, согласовано «отложить»):**
+
 - **#10 middleware стрима:** onion вокруг создания итератора закрывается до первого события; ctx без
   method/params. Требует отдельной дизайн-сессии (обёртка вокруг iterable vs per-event).
 - **#12a/b типы клиента:** arg типизируется после `transform` (нужен входной тип в `AnySchema`);
@@ -144,7 +146,7 @@ exports; п.12 — привести к спеке; CI не добавляем, �
       array-схемы канонически выигрывает (трейдофф: голый массив-массивов с unknown неотличим),
       simple-эндпоинт [5] → 5; OpenAPI hoist'ит $defs и рекурсивный корень '#' в components.schemas
       (hoistSchemaDefs регистрирует корень), REST-клиент deref'ит $ref-корень requestBody.
-- [x] Низкие 11–14: query на null-прототипе (__proto__ — own key); невалидный запрос без id → -32600
+- [x] Низкие 11–14: query на null-прототипе (**proto** — own key); невалидный запрос без id → -32600
       id:null по спеке (conformance-тест обновлён); WS-клиент — модульный счётчик id (два клиента на
       одном сокете не воруют ответы) + опциональный timeout; ./tools в exports, v2 Format/json с
       корня, license Apache-2.0 (SPDX), dev → vitest, lint без --fix + lint:fix, Known gaps в
@@ -400,8 +402,7 @@ vercel-мост `./vercel`), тесты импортируют спайк `desig
       `messageToHttp` → `src/message.ts`. transport per-platform (`transport/{sveltekit,express,ws}`).
       Сабпаты: `/jsonrpc /rest /mcp /capnweb /events /transport/* /mcp-handler /core /client /schemas/zod`;
       `/generate` убран, **legacy `mcp()` (2025-06-18) удалён** (MCP только через mcp-handler).
-      **Root кураторён (2026-11-23):** v1 полностью + необходимый v2 — core (compose/fn/stream/paramNames)
-      + jsonrpc (jsonrpc/ErrorCode/RpcError + wire-типы) + transport (fromSvelteKit/fromExpress/fromWs/
+      **Root кураторён (2026-11-23):** v1 полностью + необходимый v2 — core (compose/fn/stream/paramNames) + jsonrpc (jsonrpc/ErrorCode/RpcError + wire-типы) + transport (fromSvelteKit/fromExpress/fromWs/
       fromWsStream) + ZodAdapter + общие типы. format убран из root (дефолтный json); rest-сахар/генераторы/
       capnweb/events/mcpTools/agentTools/schemas-хелперы — только сабпаты. root-чанк ~0.9 kB.
       Внутренние импорты на `@/*`→`src/*` (tsconfig/vite/tsdown). Тесты/примеры/sveltekit-роуты переведены
@@ -579,8 +580,7 @@ vercel-мост `./vercel`), тесты импортируют спайк `desig
       boundary ставит платформа (адаптер/клиент не задают вручную). read-режим `as: 'formdata'` удалён —
       format-ручка единый механизм. Клиент end-to-end: отправка multipart + декодирование ответа, wire-эффект
       `FormWire` течёт в тип возврата (скаляры → string). 15 тестов (кодек + клиент e2e + транспорт-регрессия).
-- [ ] Форматы: реальные бинарные кодеки MessagePack/CBOR/NDJSON (`Format<Uint8Array>`, unit bytes)
-      + devalue — пока mock-кодеки в спайке `v2-value.*`. Байтовый спайк `v2-bytes.*` удалён (superseded).
+- [ ] Форматы: реальные бинарные кодеки MessagePack/CBOR/NDJSON (`Format<Uint8Array>`, unit bytes) + devalue — пока mock-кодеки в спайке `v2-value.*`. Байтовый спайк `v2-bytes.*` удалён (superseded).
 - [x] Клиентский рантайм: `src/client` (2026-11-20), конструкторы `jsonrpc`/`rest` из `./client`,
       дженерик = тип серверного биндинга, формат-гард + wire-типы (см. раздел релиза). capnweb `connect` — позже.
 
@@ -610,8 +610,7 @@ vercel-мост `./vercel`), тесты импортируют спайк `desig
       для LangChain in-process (`schema`/`invoke`/`func`), общий `packToolArgs` с mcp-биндингом.
 - [x] **src:** слой `format/` — `json: Format<string>`; `Format<Raw>` generic по типу провода.
 - [x] **src:** MCP-биндинг `mcp(composer)` (tools/list + tools/call); артефакты-примеры: `v2-catalog.{openapi,openrpc,mcp}.json`.
-- [x] **src:** MCP `initialize`-handshake (protocolVersion-негоциация, capabilities.tools, serverInfo)
-      + `ping` + `notifications/initialized`. Реальный клиент теперь подключается.
+- [x] **src:** MCP `initialize`-handshake (protocolVersion-негоциация, capabilities.tools, serverInfo) + `ping` + `notifications/initialized`. Реальный клиент теперь подключается.
       **Legacy-ревизия 2025-06-18:** в 2026-07-28 handshake/ping удалены (stateless, `_meta` в каждом
       запросе, `server/discover`). Modern-профиль — спайк 06 (`helpers/mcp`), src не тронут.
 - [ ] MCP — только tools-capability: resources/prompts/sampling/list_changed/пагинация — нет.
@@ -644,6 +643,7 @@ compile-checked и прогнаны живьём.
 09/10/11 не двигались. **11 group-stream — под вопросом** (форма 3b выбрана, но перенос не одобрен).
 
 **В src (примеры 01–05, 07, 09–10; 01–05 согласованы пользователем 2026-11-18, подтверждено 2026-11-19):**
+
 - 01 rpc, 02 rest — базовые декларации (fn / get-post) + биндинги + транспорт, default json;
   docs — отдельные GET-binding'и (openapi/swagger/redoc), не внутри rest.
 - 03 мультипротокол — один compose → rest/jsonrpc/mcp + agentTools (один реестр).
@@ -663,11 +663,12 @@ compile-checked и прогнаны живьём.
   кастомный binding; REST × WS — ошибка типов. `helpers/bindings` удалён (весь в src). Прогнан:
   REST/jsonrpc/mcp → HTTP, jsonrpc → WS (тот же протокол), capnweb batch → [5].
 - 10 stream-projection — **stream-модель в src** (перенос 2026-11-18): StreamBinding/StreamProtocol
-  + events + fromWsStream; аддитивность доказана (старые протоколы/адаптеры не тронуты), один
-  compose (fn+stream рядом), композиция способностей spread'ом. `helpers/{stream,stream-bindings}`
-  удалены. Прогнан: подписка→3 события+cleanup, cancel→0 фреймов, invalid→error-фрейм, hybrid.
+  - events + fromWsStream; аддитивность доказана (старые протоколы/адаптеры не тронуты), один
+    compose (fn+stream рядом), композиция способностей spread'ом. `helpers/{stream,stream-bindings}`
+    удалены. Прогнан: подписка→3 события+cleanup, cancel→0 фреймов, invalid→error-фрейм, hybrid.
 
 **Активные спайки (продвинутые, форма не одобрена, в src ещё нет):**
+
 - 06 mcp-sse + `helpers/{mcp,http,mcp-client}` — **MCP Streamable HTTP ревизии 2026-07-28**
   (переписан 2026-11-19, форма на согласование; целевая ревизия выбрана пользователем).
   Прежняя форма спайка (сессии + GET-подписка + DELETE) **устарела по спеке**: ревизия убрала
@@ -686,28 +687,28 @@ compile-checked и прогнаны живьём.
   типа, а SSE-фрейминг — работа адаптера. MCP отдаёт `{ http }`, как rest/jsonrpc. Зафиксированный
   словарь проекций http/message/stream остаётся нетронутым.
   **Дельта к src (аддитивна, старые биндинги и адаптеры не ломаются):**
-  | Куда | Что |
-  |---|---|
-  | `types.ts` | `TransportRequest += headers?, signal?` — оба необязательны → rest/jsonrpc/mcp/capnweb совместимы по типам |
-  | `transport/` | `fromSvelteKit(protocol, opts?) → handler` (каррирование, как `fromWs`); старая per-call форма сохранена перегрузкой → примеры 01–05/09 не ломаются. SSE-фрейминг, если `body` — AsyncIterable: keep-alive, `X-Accel-Buffering: no`, pull-backpressure, финальный ответ закрывает поток. `body == null` → тела нет (202/204) |
-  | `protocol/jsonrpc/mcp.ts` | modern-профиль + канал подписчиков (замена legacy 2025-06-18) |
-  | фасад `.` | `McpChange`, `McpEndpoint` (`publish`/`close`) |
-  Src не тронут: legacy `mcp()` (2025-06-18) продолжает обслуживать примеры 03/09.
-  **Канал вместо генератора (push, а не pull).** Пользователь не пишет async-генератор, `signal`
-  и cancellable-паузы — он зовёт `publish(change)` из домена. Очередь на подписку, fan-out,
-  регистрация/снятие и **ожидание по signal живут внутри библиотеки**, поэтому отмена prompt
-  без кооперации пользователя. Один подписчик = один drain-цикл (один слот wake корректен;
-  в прежнем session-спайке очередь будила только последнего читателя — второй голодал).
-  `close()` завершает все подписки gracefully (финальный ответ, затем закрытие).
-  События доменные (`{kind:'tools-changed'}`, `{kind:'resource-updated', uri}`), не wire-строки;
-  флаг `resources: true` вместо ключей фильтра спеки; capabilities честные (`tools:{}` всегда,
-  `resources:{}` только по флагу). Под капотом профиля: `_meta`/`io.modelcontextprotocol/*`,
-  `resultType`, `server/discover`, `tools/list`+`tools/call`, CacheableResult,
-  `subscriptions/listen` (ack первым, agreed-subset, MUST NOT-фильтр, `subscriptionId` = id
-  запроса, graceful-финал), таблица `WIRE`, POST-only/405, Origin/403, сверка заголовков +
-  base64-сентинел → 400/-32020, 202, -32022 + `data.supported`, -32602 на отсутствующий `_meta`,
-  404/-32601 на неизвестный метод, подсказка legacy-клиенту.
-  **Измерено (временные прогоны, удалены).**
+  | Куда                                                                                           | Что                                                                                                                                                                                                                                                                                                                          |
+  | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `types.ts`                                                                                     | `TransportRequest += headers?, signal?` — оба необязательны → rest/jsonrpc/mcp/capnweb совместимы по типам                                                                                                                                                                                                                   |
+  | `transport/`                                                                                   | `fromSvelteKit(protocol, opts?) → handler` (каррирование, как `fromWs`); старая per-call форма сохранена перегрузкой → примеры 01–05/09 не ломаются. SSE-фрейминг, если `body` — AsyncIterable: keep-alive, `X-Accel-Buffering: no`, pull-backpressure, финальный ответ закрывает поток. `body == null` → тела нет (202/204) |
+  | `protocol/jsonrpc/mcp.ts`                                                                      | modern-профиль + канал подписчиков (замена legacy 2025-06-18)                                                                                                                                                                                                                                                                |
+  | фасад `.`                                                                                      | `McpChange`, `McpEndpoint` (`publish`/`close`)                                                                                                                                                                                                                                                                               |
+  | Src не тронут: legacy `mcp()` (2025-06-18) продолжает обслуживать примеры 03/09.               |
+  | **Канал вместо генератора (push, а не pull).** Пользователь не пишет async-генератор, `signal` |
+  | и cancellable-паузы — он зовёт `publish(change)` из домена. Очередь на подписку, fan-out,      |
+  | регистрация/снятие и **ожидание по signal живут внутри библиотеки**, поэтому отмена prompt     |
+  | без кооперации пользователя. Один подписчик = один drain-цикл (один слот wake корректен;       |
+  | в прежнем session-спайке очередь будила только последнего читателя — второй голодал).          |
+  | `close()` завершает все подписки gracefully (финальный ответ, затем закрытие).                 |
+  | События доменные (`{kind:'tools-changed'}`, `{kind:'resource-updated', uri}`), не wire-строки; |
+  | флаг `resources: true` вместо ключей фильтра спеки; capabilities честные (`tools:{}` всегда,   |
+  | `resources:{}` только по флагу). Под капотом профиля: `_meta`/`io.modelcontextprotocol/*`,     |
+  | `resultType`, `server/discover`, `tools/list`+`tools/call`, CacheableResult,                   |
+  | `subscriptions/listen` (ack первым, agreed-subset, MUST NOT-фильтр, `subscriptionId` = id      |
+  | запроса, graceful-финал), таблица `WIRE`, POST-only/405, Origin/403, сверка заголовков +       |
+  | base64-сентинел → 400/-32020, 202, -32022 + `data.supported`, -32602 на отсутствующий `_meta`, |
+  | 404/-32601 на неизвестный метод, подсказка legacy-клиенту.                                     |
+  | **Измерено (временные прогоны, удалены).**                                                     |
   - keep-alive не теряет кадры: 8 комментариев + ack + 2 события за 300ms тишины.
   - Отмена async-генератора на `await` **отложена, не потеряна** (cleanup доезжает, когда
     завершается текущий await). Прежний вывод «нужен signal-aware `wait` у пользователя»
@@ -719,25 +720,25 @@ compile-checked и прогнаны живьём.
   - Проверки `if (signal.aborted) return` в генераторе пользователя избыточны: профиль
     проверяет signal сам — источник без проверок после abort сразу отдаёт `done`.
   - В новой форме cancel в примере — **0ms**, пользовательского signal нет вовсе.
-  Прогнан (14 проверок): discover→2026-07-28/complete/serverInfo, tools/list→ttlMs+cacheScope,
-  tools/call→42 complete, notification→202 с пустым телом, listen→ack+3 tagged-события+
-  graceful-финал, узкий фильтр→resources/updated не доставлен, cancel→0ms,
-  header mismatch→400/-32020, bad version→400/-32022+supported, missing _meta→400/-32602,
-  unknown→404/-32601, GET/DELETE→405/405, bad origin→403, legacy initialize→404+подсказка.
-  Все 11 примеров прогнаны, src — 62/62 теста, `tsc --strict` по примерам — 0 ошибок.
-  Пример 06 разрезан на три части: [1] код пользователя (7 строк), [2] карта «под капотом»
-  с дельтой к src, [3] демо-клиент и проверки (стенд `helpers/mcp-client`, **не API пакета** —
-  клиентский рантайм chord остаётся отдельным слоем). `helpers/{mcp-modern,mcp-transport}`
-  удалены как superseded (восстановимы из git).
-  **Открыто:** MRTR (`input_required`/`inputRequests`/`inputResponses`) не реализован; request-scoped
-  `notifications/progress` на `tools/call` (нужен источник progress из обработчика); backpressure
-  канала — очередь на подписку пока не ограничена (пересечение со спайком 11: reliable/lossy);
-  полная сверка `Mcp-Param-*` с телом требует `x-mcp-header` из `inputSchema` (сейчас проверяется
-  только кодировка); `resources/list`/`resources/read` и prompts RPC не реализованы (флаг
-  `resources` заявляет capability и подписки, но не сами методы); MissingRequiredClientCapability
-  `-32021`; dual-era (legacy+modern на одном эндпоинте) — спека разрешает MAY, не делали;
-  `message`-проекция у modern-профиля не построена (WS/stdio MCP — отдельный шаг); перенос в src
-  = дельта выше + reuse `toError` семейства (в спайке маппер свой).
+    Прогнан (14 проверок): discover→2026-07-28/complete/serverInfo, tools/list→ttlMs+cacheScope,
+    tools/call→42 complete, notification→202 с пустым телом, listen→ack+3 tagged-события+
+    graceful-финал, узкий фильтр→resources/updated не доставлен, cancel→0ms,
+    header mismatch→400/-32020, bad version→400/-32022+supported, missing _meta→400/-32602,
+    unknown→404/-32601, GET/DELETE→405/405, bad origin→403, legacy initialize→404+подсказка.
+    Все 11 примеров прогнаны, src — 62/62 теста, `tsc --strict` по примерам — 0 ошибок.
+    Пример 06 разрезан на три части: [1] код пользователя (7 строк), [2] карта «под капотом»
+    с дельтой к src, [3] демо-клиент и проверки (стенд `helpers/mcp-client`, **не API пакета** —
+    клиентский рантайм chord остаётся отдельным слоем). `helpers/{mcp-modern,mcp-transport}`
+    удалены как superseded (восстановимы из git).
+    **Открыто:** MRTR (`input_required`/`inputRequests`/`inputResponses`) не реализован; request-scoped
+    `notifications/progress` на `tools/call` (нужен источник progress из обработчика); backpressure
+    канала — очередь на подписку пока не ограничена (пересечение со спайком 11: reliable/lossy);
+    полная сверка `Mcp-Param-*` с телом требует `x-mcp-header` из `inputSchema` (сейчас проверяется
+    только кодировка); `resources/list`/`resources/read` и prompts RPC не реализованы (флаг
+    `resources` заявляет capability и подписки, но не сами методы); MissingRequiredClientCapability
+    `-32021`; dual-era (legacy+modern на одном эндпоинте) — спека разрешает MAY, не делали;
+    `message`-проекция у modern-профиля не построена (WS/stdio MCP — отдельный шаг); перенос в src
+    = дельта выше + reuse `toError` семейства (в спайке маппер свой).
 - 08 capnweb + `helpers/capnweb` — capnweb-**клиент** `connect<S>` (pipelining, capabilities по ссылке);
   серверный биндинг уже в src. Прогнан: pipelining, capability-стаб, цепочка одним round trip.
 - 11 group-stream + `helpers/group-stream` — **group/broadcast-стрим, вариант 3b** (форма выбрана
@@ -803,21 +804,21 @@ compile-checked и прогнаны живьём.
 ## Gap-ревью перед переносом в src (приоритеты)
 
 - **Разблокировать заголовок v2:** stream — закрыт (глагол + проекция в src, 2026-11-18);
-      клиентский рантайм — остался. Серверная часть транспортной ставки закрыта полностью.
+  клиентский рантайм — остался. Серверная часть транспортной ставки закрыта полностью.
 - **Правдивость заявлений:** MCP `initialize` — закрыт для legacy 2025-06-18 (handshake в src),
-      но целевая ревизия 2026-07-28 handshake убрала: modern-форма живёт в спайке 06, перенос не
-      одобрен. Авто-refcount capability-реестра capnweb — нет (ручные `release`/`dispose` есть;
-      сессия без dispose течёт).
+  но целевая ревизия 2026-07-28 handshake убрала: modern-форма живёт в спайке 06, перенос не
+  одобрен. Авто-refcount capability-реестра capnweb — нет (ручные `release`/`dispose` есть;
+  сессия без dispose течёт).
 - **Тихие продакшен-риски:** DI × минификация — **закрыт 2026-11-23** (compose-гард + опциональная
-      `static $constructor`, error-guided; registration по именам свойств минификацию переживает —
-      проверено по коду, `Ctor.name` в v2 не читается); класс без конструктора — баг исправлен
-      (`paramNames` ищет `constructor(`); ctx есть в `invoke(args, ctx)`, но func-обёртка
-      LangChain его не несёт («от чьего имени агент») — открытый риск.
+  `static $constructor`, error-guided; registration по именам свойств минификацию переживает —
+  проверено по коду, `Ctor.name` в v2 не читается); класс без конструктора — баг исправлен
+  (`paramNames` ищет `constructor(`); ctx есть в `invoke(args, ctx)`, но func-обёртка
+  LangChain его не несёт («от чьего имени агент») — открытый риск.
 - **Порядок:** дизайн-доки сведены со спайками, карта exports зафиксирована (v2-architecture.md),
-      серверная вертикаль в src (проекции + адаптеры + stream, 2026-11-18). Осталось: client, затем release-шаг.
+  серверная вертикаль в src (проекции + адаптеры + stream, 2026-11-18). Осталось: client, затем release-шаг.
 - **Безопасность:** docs — явные binding'и, которые пользователь монтирует сам (экспозиция под его
-      контролем, не «публичны по умолчанию»); нет `securitySchemes`/auth-истории, MCP-аннотации —
-      подсказки не enforcement, capability без lifetime/scope.
+  контролем, не «публичны по умолчанию»); нет `securitySchemes`/auth-истории, MCP-аннотации —
+  подсказки не enforcement, capability без lifetime/scope.
 
 ## Тесты
 
@@ -861,14 +862,14 @@ compile-checked и прогнаны живьём.
       **Динамика:** до fixture-контракта 106 passed / 62 failed и 6 чистых scored-сценариев →
       после **127 passed / 44 failed, 23 из 37 scored проходят**. Закрыты: tools-list,
       контент-тулы (image/audio/embedded/mixed), completion-complete, resources-list/read-text/
-      read-binary/templates-read, prompts-list и все prompts-get-*, caching, sep-2164.
+      read-binary/templates-read, prompts-list и все prompts-get-_, caching, sep-2164.
       `http-header-validation` — 14/14, `server-stateless` — 26/28 включая wire-schema-valid:
       независимое подтверждение формы (POST-only, заголовки, Origin, SSE, stateless).
       **Осталось (корневые причины):** (1) MRTR SEP-2322 — 12 сценариев (`input_required`,
       `inputRequests`, `requestState`, multi-round, tampered-state, capability gating);
       (2) `-32021` MissingRequiredClientCapability — 2 проверки server-stateless;
       (3) request-scoped `notifications/progress` — канал есть, привязки к запросу нет.
-      Не scored: tasks-* (SEP-2663), json-schema-2020-12 (нужен hand-authored JSON Schema —
+      Не scored: tasks-_ (SEP-2663), json-schema-2020-12 (нужен hand-authored JSON Schema —
       zod такие ключевые слова не эмитит), http-custom-header-server-validation (SEP-2243
       x-mcp-header, ни один тул не аннотирован). Лицензии: MCP в переходе MIT → Apache-2.0
       (доки CC-BY-4.0), рефери MIT, chord Apache-2.0 — совместимо; attribution и пин коммита сохранены.

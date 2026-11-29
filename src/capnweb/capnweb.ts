@@ -12,7 +12,9 @@ const CAP_VENDOR = 'chord-capability';
 
 /** Schema marker: "returns a remote object". Type claims InstanceType<C>. The CAP wrapping is done
  * by the capnweb binding (a wire transform, not validation) — independent of the validateOut flag. */
-export function capability<C extends new (...args: any[]) => any>(ctor: C): AnySchema<InstanceType<C>> {
+export function capability<C extends new (...args: any[]) => any>(
+  _ctor: C
+): AnySchema<InstanceType<C>> {
   return {
     '~standard': {
       version: 1,
@@ -22,8 +24,8 @@ export function capability<C extends new (...args: any[]) => any>(ctor: C): AnyS
           return { value: value as InstanceType<C> };
         }
         return { issues: [{ message: 'expected a capability object' }] };
-      },
-    },
+      }
+    }
   };
 }
 
@@ -114,7 +116,9 @@ export function capnweb(core: Core<any>): ServerSession {
           if ('get' in step) {
             value = (value as Record<string, unknown>)[step.get];
           } else {
-            value = await (value as Record<string, (...a: unknown[]) => unknown>)[step.call](...step.args);
+            value = await (value as Record<string, (...a: unknown[]) => unknown>)[step.call](
+              ...step.args
+            );
           }
         }
         if (value && typeof value === 'object' && CAP in value) {
@@ -126,7 +130,7 @@ export function capnweb(core: Core<any>): ServerSession {
         }
       }
       return results.slice(results.length - batch.length);
-    },
+    }
   };
   return session;
 }

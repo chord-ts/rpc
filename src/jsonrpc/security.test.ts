@@ -6,7 +6,12 @@ import * as v from 'valibot';
 import { compose, fn } from '../index';
 import { jsonrpc } from './index';
 
-const call = (method: string, params: unknown, id: number) => ({ jsonrpc: '2.0', method, params, id });
+const call = (method: string, params: unknown, id: number) => ({
+  jsonrpc: '2.0',
+  method,
+  params,
+  id
+});
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // --- #6: invalid-output → ответ без data, весь объект (включая поля вне схемы) не утекает ---
@@ -21,7 +26,9 @@ test('#6: invalid-output strips data; secret field never reaches the wire', asyn
     });
   }
   const api = jsonrpc(compose({ Leak }, { validateOut: true }));
-  const res = (await api.message.handle(call('Leak.get', undefined, 1))) as { error: { code: number; message: string; data?: unknown } };
+  const res = (await api.message.handle(call('Leak.get', undefined, 1))) as {
+    error: { code: number; message: string; data?: unknown };
+  };
   expect(calls).toBe(1); // обработчик выполнился, валидация выхода — после
   expect(res.error.code).toBe(-32603);
   expect(res.error.message).toBe('Response validation error');
@@ -51,7 +58,10 @@ test('#8: batch over maxBatch → single -32600 before dispatch, 0 handler calls
   calls = 0;
   const api = jsonrpc(work(), { maxBatch: 3 });
   const batch = [1, 2, 3, 4].map((n) => call('Work.echo', { n }, n));
-  const res = (await api.message.handle(batch)) as { id: null; error: { code: number; message: string } };
+  const res = (await api.message.handle(batch)) as {
+    id: null;
+    error: { code: number; message: string };
+  };
   expect(calls).toBe(0);
   expect(Array.isArray(res)).toBe(false);
   expect(res.error.code).toBe(-32600);
@@ -72,7 +82,9 @@ test('#8: default maxBatch is 100 (101 rejected, 100 accepted)', async () => {
 });
 
 test('#8: concurrency cap limits in-flight methods; request order preserved', async () => {
-  calls = 0; active = 0; maxActive = 0;
+  calls = 0;
+  active = 0;
+  maxActive = 0;
   const api = jsonrpc(work(), { concurrency: 2 });
   const batch = Array.from({ length: 6 }, (_, i) => call('Work.echo', { n: i }, i + 1));
   const res = (await api.message.handle(batch)) as { id: number; result: number }[];
@@ -83,7 +95,9 @@ test('#8: concurrency cap limits in-flight methods; request order preserved', as
 });
 
 test('#8: Infinity disables both limits', async () => {
-  calls = 0; active = 0; maxActive = 0;
+  calls = 0;
+  active = 0;
+  maxActive = 0;
   const api = jsonrpc(work(), { maxBatch: Infinity, concurrency: Infinity });
   const batch = Array.from({ length: 150 }, (_, i) => call('Work.echo', { n: i }, i + 1));
   const res = (await api.message.handle(batch)) as unknown[];

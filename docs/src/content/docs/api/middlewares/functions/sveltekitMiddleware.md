@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "sveltekitMiddleware"
+title: 'sveltekitMiddleware'
 ---
 
 > **sveltekitMiddleware**(): `Middleware`
@@ -20,7 +20,7 @@ A middleware function that will handle request event and extract body.
 ## Example
 
 ```ts
-import { sveltekitMiddleware } from '@chord-ts/rpc/middlewares'
+import { sveltekitMiddleware } from '@chord-ts/rpc/middlewares';
 // ...
 composer.use(sveltekitMiddleware());
 ```

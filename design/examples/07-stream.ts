@@ -20,7 +20,11 @@ const composer = compose({ Ticker }, { inject: {} });
   // Отмена: abort → AbortError, cleanup генератора (finally) сработает.
   const ac = new AbortController();
   try {
-    for await (const event of composer.stream('Ticker.countdown', { from: 5 }, { signal: ac.signal })) {
+    for await (const event of composer.stream(
+      'Ticker.countdown',
+      { from: 5 },
+      { signal: ac.signal }
+    )) {
       console.log('  event:', event);
       ac.abort();
     }
@@ -30,7 +34,8 @@ const composer = compose({ Ticker }, { inject: {} });
 
   // Ошибка валидации входа — typed CoreError.
   try {
-    for await (const event of composer.stream('Ticker.countdown', { from: 'x' })) console.log(event);
+    for await (const event of composer.stream('Ticker.countdown', { from: 'x' }))
+      console.log(event);
   } catch (e) {
     console.log('07 invalid →', (e as CoreError).kind); // invalid-params
   }

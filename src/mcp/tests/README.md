@@ -6,13 +6,13 @@ conformance-набор** Model Context Protocol. Рефери ходит по HT
 
 ## Что откуда
 
-| Что | Откуда |
-|---|---|
-| Рефери `@modelcontextprotocol/conformance` | npm, MIT. Пин **точный**: `0.2.0-alpha.12` — тот же, что у апстрима |
-| Набор сценариев | заморожен ревизией `--requirements 2026-07-28` (50 запускается, 37 scored) |
-| Формат baseline | `modelcontextprotocol/typescript-sdk` → `test/conformance/expected-failures*.yaml` |
-| Fixture-контракт (`fixtures.ts`) | там же → `test/conformance/src/everythingServer.ts`, пин коммита `5ee54ee30ddc00a914a3d981880f87fdce0e6246` |
-| Спека ревизии | снапшот `design/specs/mcp-2026-07-28-streamable-http.md` |
+| Что                                        | Откуда                                                                                                      |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Рефери `@modelcontextprotocol/conformance` | npm, MIT. Пин **точный**: `0.2.0-alpha.12` — тот же, что у апстрима                                         |
+| Набор сценариев                            | заморожен ревизией `--requirements 2026-07-28` (50 запускается, 37 scored)                                  |
+| Формат baseline                            | `modelcontextprotocol/typescript-sdk` → `test/conformance/expected-failures*.yaml`                          |
+| Fixture-контракт (`fixtures.ts`)           | там же → `test/conformance/src/everythingServer.ts`, пин коммита `5ee54ee30ddc00a914a3d981880f87fdce0e6246` |
+| Спека ревизии                              | снапшот `design/specs/mcp-2026-07-28-streamable-http.md`                                                    |
 
 Апстрим пинит рефери точно и пересобирает baseline тем же изменением, которым бампает пин.
 Делаем так же.

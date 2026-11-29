@@ -19,9 +19,18 @@ import type { Format } from '../format/types';
 import { json } from '../format';
 import { RpcError, ErrorCode } from '@/jsonrpc';
 import type {
-  HttpClientBinding, MessageClientBinding, JsonRpcProfile, CallFn,
-  FetchClientInit, ClientInit, BindingServices, BindingFormat,
-  RpcBinding, RestBinding, WireClient, OpenApiDoc,
+  HttpClientBinding,
+  MessageClientBinding,
+  JsonRpcProfile,
+  CallFn,
+  FetchClientInit,
+  ClientInit,
+  BindingServices,
+  BindingFormat,
+  RpcBinding,
+  RestBinding,
+  WireClient,
+  OpenApiDoc
 } from './types';
 
 // v1-клиент (deprecated) реэкспортируется alongside v2-конструкторов: client/RPC/Builder (v1)
@@ -40,7 +49,12 @@ function uid(): string {
   return id;
 }
 function jsonRpcProfile(): JsonRpcProfile {
-  const envelope = (method: string, input: unknown) => ({ jsonrpc: '2.0', method, params: input, id: uid() });
+  const envelope = (method: string, input: unknown) => ({
+    jsonrpc: '2.0',
+    method,
+    params: input,
+    id: uid()
+  });
   // A 2xx reply must be a JSON-RPC envelope with a result member — an empty body or a foreign
   // JSON object ({"foo":1}) must not resolve as an undefined result.
   const resultOf = (body: { jsonrpc?: unknown; result?: unknown } | null): unknown => {
@@ -58,22 +72,31 @@ function jsonRpcProfile(): JsonRpcProfile {
     http: {
       build: (method, input) => ({ method: 'POST', url: '', body: envelope(method, input) }),
       parse: (res) => {
-        const body = res.body as { error?: { code: number; message: string; data?: unknown }; detail?: string; message?: string } | null;
+        const body = res.body as {
+          error?: { code: number; message: string; data?: unknown };
+          detail?: string;
+          message?: string;
+        } | null;
         if (body?.error) throw new RpcError(body.error.code, body.error.message, body.error.data);
         // Non-2xx without an envelope (adapter parse error, auth on the user's route, HTML error
         // page) is still a failure — never resolve it as an undefined result. data mirrors v1:
         // { status, headers, body } with the raw text when the body was not the endpoint format.
         if (res.status < 200 || res.status >= 300) {
           const detail = body?.detail ?? body?.message ?? `HTTP ${res.status}`;
-          throw new RpcError(ErrorCode.InternalError, detail, { status: res.status, headers: res.headers, body: res.body }, res.status);
+          throw new RpcError(
+            ErrorCode.InternalError,
+            detail,
+            { status: res.status, headers: res.headers, body: res.body },
+            res.status
+          );
         }
         return resultOf(res.body as { jsonrpc?: unknown; result?: unknown } | null);
-      },
+      }
     },
     message: {
       build: (method, input) => envelope(method, input),
-      parse: (reply) => unwrap(reply),
-    },
+      parse: (reply) => unwrap(reply)
+    }
   };
 }
 
@@ -94,7 +117,9 @@ function restProfile(doc: OpenApiDoc): { http: HttpClientBinding } {
   const deref = (s: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
     const ref = s?.$ref;
     if (typeof ref === 'string' && ref.startsWith('#/components/schemas/')) {
-      return components[ref.slice('#/components/schemas/'.length)] as Record<string, unknown> | undefined;
+      return components[ref.slice('#/components/schemas/'.length)] as
+        | Record<string, unknown>
+        | undefined;
     }
     return s;
   };
@@ -114,13 +139,15 @@ function restProfile(doc: OpenApiDoc): { http: HttpClientBinding } {
     for (const [verb, op] of Object.entries(ops)) {
       if (!op.operationId) continue;
       const params = op.parameters ?? [];
-      const bodySchema = deref(op.requestBody?.content?.['application/json']?.schema as Record<string, unknown> | undefined);
+      const bodySchema = deref(
+        op.requestBody?.content?.['application/json']?.schema as Record<string, unknown> | undefined
+      );
       routes[op.operationId] = {
         method: verb.toUpperCase(),
         endpoint,
         path: params.filter((p) => p.in === 'path').map((p) => p.name),
         query: params.filter((p) => p.in === 'query').map((p) => p.name),
-        bodyMode: bodySchema === undefined ? 'none' : isNonObject(bodySchema) ? 'whole' : 'flat',
+        bodyMode: bodySchema === undefined ? 'none' : isNonObject(bodySchema) ? 'whole' : 'flat'
       };
     }
   }
@@ -155,7 +182,8 @@ function restProfile(doc: OpenApiDoc): { http: HttpClientBinding } {
           // declared `properties` silently dropped record/union bodies (no properties in schema).
           const consumed = new Set([...route.path, ...route.query]);
           const obj: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(flat)) if (!consumed.has(k) && v !== undefined) obj[k] = v;
+          for (const [k, v] of Object.entries(flat))
+            if (!consumed.has(k) && v !== undefined) obj[k] = v;
           body = obj;
         }
         return { method: route.method, url: query ? `${path}?${query}` : path, body };
@@ -164,10 +192,15 @@ function restProfile(doc: OpenApiDoc): { http: HttpClientBinding } {
       // headers/raw body attached v1-style (an HTML error page stays readable in error.body).
       parse: (res) => {
         if (res.status >= 200 && res.status < 300) return res.body;
-        const detail = (res.body as { detail?: string } | undefined)?.detail ?? `HTTP ${res.status}`;
-        throw Object.assign(new Error(detail), { status: res.status, headers: res.headers, body: res.body });
-      },
-    },
+        const detail =
+          (res.body as { detail?: string } | undefined)?.detail ?? `HTTP ${res.status}`;
+        throw Object.assign(new Error(detail), {
+          status: res.status,
+          headers: res.headers,
+          body: res.body
+        });
+      }
+    }
   };
 }
 
@@ -177,19 +210,30 @@ function restProfile(doc: OpenApiDoc): { http: HttpClientBinding } {
 // headers + trimmed preview logged, body decoded best-effort (an HTML error page is not the
 // endpoint format — keep the raw text instead of crashing on decode); 2xx decode failure →
 // RpcError.parseError.
-function fetchCall(endpoint: string, format: Format<any>, b: HttpClientBinding, doFetch: typeof fetch, headers?: Record<string, string>): CallFn {
+function fetchCall(
+  endpoint: string,
+  format: Format<any>,
+  b: HttpClientBinding,
+  doFetch: typeof fetch,
+  headers?: Record<string, string>
+): CallFn {
   return async (method, input) => {
     const req = b.build(method, input);
     // rest profile builds path+query → join UNDER the endpoint (new URL would drop the prefix on
     // an absolute path and throw on a relative endpoint); jsonrpc (empty url) — the endpoint itself.
-    const url = req.url ? `${endpoint.replace(/\/+$/, '')}${req.url.startsWith('/') ? '' : '/'}${req.url}` : endpoint;
+    const url = req.url
+      ? `${endpoint.replace(/\/+$/, '')}${req.url.startsWith('/') ? '' : '/'}${req.url}`
+      : endpoint;
     let res: Response;
     try {
       res = await doFetch(url, {
         method: req.method,
         // form: multipart boundary ставит платформа — ручной content-type ломает тело.
-        headers: { ...(format.unit === 'form' ? {} : { 'content-type': format.contentType }), ...headers },
-        body: req.body === undefined ? undefined : format.encode(req.body),
+        headers: {
+          ...(format.unit === 'form' ? {} : { 'content-type': format.contentType }),
+          ...headers
+        },
+        body: req.body === undefined ? undefined : format.encode(req.body)
       });
     } catch (e) {
       // Сетевой сбой (до ответа): нативная ошибка fetch, обёрнутая с сообщением и причиной.
@@ -200,10 +244,11 @@ function fetchCall(endpoint: string, format: Format<any>, b: HttpClientBinding, 
     // (location.assign в браузере, ошибка с целью в SSR) — только когда финальный ответ не является
     // форматом эндпоинта (login-страница, HTML): явный 3xx без тела или decode-сбой redirected 2xx.
     const navigate = (): never => {
-      if (typeof location !== 'undefined' && typeof location.assign === 'function') location.assign(res.url);
+      if (typeof location !== 'undefined' && typeof location.assign === 'function')
+        location.assign(res.url);
       throw Object.assign(new Error(`Redirected to ${res.url}`), {
         status: res.status,
-        data: { status: res.status, location: res.url, redirected: true },
+        data: { status: res.status, location: res.url, redirected: true }
       });
     };
     if (res.status >= 300 && res.status < 400) navigate();
@@ -219,7 +264,12 @@ function fetchCall(endpoint: string, format: Format<any>, b: HttpClientBinding, 
           : await res.text();
     if (!res.ok) {
       const resHeaders = Object.fromEntries(res.headers.entries());
-      const text = typeof raw === 'string' ? raw : raw instanceof Uint8Array ? new TextDecoder().decode(raw) : '';
+      const text =
+        typeof raw === 'string'
+          ? raw
+          : raw instanceof Uint8Array
+            ? new TextDecoder().decode(raw)
+            : '';
       // Log only the status by default: URL (query secrets), response headers and body preview
       // must not reach server logs (SSR). Full detail stays in error.data for the caller.
       console.error(`[chord] HTTP ${res.status} ${res.statusText}`);
@@ -236,7 +286,10 @@ function fetchCall(endpoint: string, format: Format<any>, b: HttpClientBinding, 
       value = raw ? format.decode(raw) : undefined;
     } catch (e) {
       if (res.redirected) navigate(); // 2xx после редиректа, но тело — не формат эндпоинта
-      throw RpcError.parseError('Invalid response', { status: res.status, cause: e instanceof Error ? e.message : String(e) });
+      throw RpcError.parseError('Invalid response', {
+        status: res.status,
+        cause: e instanceof Error ? e.message : String(e)
+      });
     }
     return b.parse({ status: res.status, body: value });
   };
@@ -245,8 +298,16 @@ function fetchCall(endpoint: string, format: Format<any>, b: HttpClientBinding, 
 /** WS: message projection, multiplexed by request id — parallel calls correlate correctly.
  * An error reply rejects the matching promise (b.parse throws RpcError); a close hook, when the
  * socket provides one, rejects all pending calls so none hangs forever. */
-function wsCall(socket: Socket, format: Format<any>, b: MessageClientBinding, timeout?: number): CallFn {
-  const pending = new Map<string | number, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>();
+function wsCall(
+  socket: Socket,
+  format: Format<any>,
+  b: MessageClientBinding,
+  timeout?: number
+): CallFn {
+  const pending = new Map<
+    string | number,
+    { resolve: (v: unknown) => void; reject: (e: unknown) => void }
+  >();
   let closed = false;
   socket.onMessage((data) => {
     let reply: unknown;
@@ -299,7 +360,7 @@ function wsCall(socket: Socket, format: Format<any>, b: MessageClientBinding, ti
         reject: (e) => {
           clear();
           reject(e);
-        },
+        }
       });
       // A throwing send must not leave the slot pending forever (leak) — reject and clean up.
       try {
@@ -327,15 +388,23 @@ function proxy(call: CallFn): any {
       apply: (_, __, args) =>
         call(
           path.join('.'),
-          args.length === 0 ? undefined : args.length === 1 ? (Array.isArray(args[0]) ? [args[0]] : args[0]) : args,
-        ),
+          args.length === 0
+            ? undefined
+            : args.length === 1
+              ? Array.isArray(args[0])
+                ? [args[0]]
+                : args[0]
+              : args
+        )
     });
   return build([]);
 }
 
 // --- public constructors: generic = server binding type; format guarded vs endpoint ---
 /** JSON-RPC client. B extends MessageProtocol (protocol guard). Transport: endpoint (fetch) or socket (ws). */
-export function jsonrpc<B extends RpcBinding>(init: ClientInit<BindingFormat<B>>): WireClient<BindingServices<B>, BindingFormat<B>> {
+export function jsonrpc<B extends RpcBinding>(
+  init: ClientInit<BindingFormat<B>>
+): WireClient<BindingServices<B>, BindingFormat<B>> {
   const format: Format<any> = init.format ?? json;
   const profile = jsonRpcProfile();
   const call =
@@ -347,7 +416,9 @@ export function jsonrpc<B extends RpcBinding>(init: ClientInit<BindingFormat<B>>
 
 /** REST client. B extends HttpProtocol; http-only (init requires endpoint, no socket → REST × WS impossible).
  * doc — the OpenAPI manifest (the artifact the server serves at /openapi.json; deliver via load or import). */
-export function rest<B extends RestBinding>(init: FetchClientInit<BindingFormat<B>> & { doc: OpenApiDoc }): WireClient<BindingServices<B>, BindingFormat<B>> {
+export function rest<B extends RestBinding>(
+  init: FetchClientInit<BindingFormat<B>> & { doc: OpenApiDoc }
+): WireClient<BindingServices<B>, BindingFormat<B>> {
   const format: Format<any> = init.format ?? json;
   const profile = restProfile(init.doc);
   const call = fetchCall(init.endpoint, format, profile.http, init.fetch ?? fetch, init.headers);
@@ -355,7 +426,18 @@ export function rest<B extends RestBinding>(init: FetchClientInit<BindingFormat<
 }
 
 export type {
-  HttpClientBinding, MessageClientBinding, JsonRpcProfile, CallFn,
-  FetchClientInit, WsClientInit, ClientInit, BindingServices, BindingFormat,
-  RpcBinding, RestBinding, WireClient, OpenApiDoc, OpenApiOperation,
+  HttpClientBinding,
+  MessageClientBinding,
+  JsonRpcProfile,
+  CallFn,
+  FetchClientInit,
+  WsClientInit,
+  ClientInit,
+  BindingServices,
+  BindingFormat,
+  RpcBinding,
+  RestBinding,
+  WireClient,
+  OpenApiDoc,
+  OpenApiOperation
 } from './types';

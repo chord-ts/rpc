@@ -14,7 +14,11 @@ test('encode: scalars become strings, arrays become repeated fields', () => {
 });
 
 test('encode: nested object → JSON string, Date → ISO string, undefined skipped', () => {
-  const fd = formdata.encode({ meta: { a: 1 }, at: new Date('2026-01-01T00:00:00Z'), gone: undefined });
+  const fd = formdata.encode({
+    meta: { a: 1 },
+    at: new Date('2026-01-01T00:00:00Z'),
+    gone: undefined
+  });
   expect(fd.get('meta')).toBe('{"a":1}');
   expect(fd.get('at')).toBe('2026-01-01T00:00:00.000Z');
   expect(fd.has('gone')).toBe(false);
@@ -63,7 +67,11 @@ test('round-trip: encode → decode preserves strings, arrays and Blob', () => {
 });
 
 test('FormWire: scalars → string, nested object → string, array → array, Blob kept', () => {
-  expectTypeOf<FormWireOf<{ id: string; count: number; ok: boolean }>>().toEqualTypeOf<{ id: string; count: string; ok: string }>();
+  expectTypeOf<FormWireOf<{ id: string; count: number; ok: boolean }>>().toEqualTypeOf<{
+    id: string;
+    count: string;
+    ok: string;
+  }>();
   expectTypeOf<FormWireOf<{ meta: { a: number } }>>().toEqualTypeOf<{ meta: string }>();
   expectTypeOf<FormWireOf<{ tags: number[] }>>().toEqualTypeOf<{ tags: string[] }>();
   expectTypeOf<FormWireOf<{ at: Date }>>().toEqualTypeOf<{ at: string }>();

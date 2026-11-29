@@ -26,7 +26,10 @@ export const GET_DOCS = (event: { request: Request }) => fromSvelteKit(swagger(c
   console.log('02 rest GET →', await got.json()); // { id: '42', name: 'item 42 (hi)' }
 
   const created = await POST({
-    request: new Request('http://localhost/items', { method: 'POST', body: JSON.stringify({ name: 'widget' }) }),
+    request: new Request('http://localhost/items', {
+      method: 'POST',
+      body: JSON.stringify({ name: 'widget' })
+    })
   });
   console.log('02 rest POST →', created.status, await created.json()); // 201 { id: 'new', name: 'widget' }
 

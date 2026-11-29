@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "Returned"
+title: 'Returned'
 ---
 
 > **Returned**\<`T`\>: `Awaited`\<`ReturnType`\<`T`\>\>

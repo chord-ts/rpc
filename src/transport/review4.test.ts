@@ -23,7 +23,12 @@ test('#23: formdata __proto__ does not pollute or crash; repeated fields collect
   fd.append('tag', 'b');
   const binding = rest(compose({ Echo }), { format: formdata });
   const res = await fromSvelteKit(binding, {
-    request: { method: 'POST', url: 'http://localhost/echo', text: async () => '', formData: async () => fd },
+    request: {
+      method: 'POST',
+      url: 'http://localhost/echo',
+      text: async () => '',
+      formData: async () => fd
+    }
   });
   expect(res.status).toBe(200);
   const body = await res.formData();
@@ -34,7 +39,7 @@ test('#23: formdata __proto__ does not pollute or crash; repeated fields collect
 test('#22: HEAD to a GET route returns 200 with no body', async () => {
   const binding = rest(compose({ G }));
   const res = await fromSvelteKit(binding, {
-    request: { method: 'HEAD', url: 'http://localhost/g', text: async () => '' },
+    request: { method: 'HEAD', url: 'http://localhost/g', text: async () => '' }
   });
   expect(res.status).toBe(200);
   expect(await res.text()).toBe('');

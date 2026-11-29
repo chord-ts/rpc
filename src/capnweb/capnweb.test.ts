@@ -20,7 +20,9 @@ const composer = compose({ Catalog }, { inject: {} });
 test('capnweb: capability resolve, release, dispose', async () => {
   const session = capnweb(composer);
 
-  const [cap] = await session.resolve([{ from: null, steps: [{ get: 'Catalog' }, { call: 'counter', args: [] }] }]);
+  const [cap] = await session.resolve([
+    { from: null, steps: [{ get: 'Catalog' }, { call: 'counter', args: [] }] }
+  ]);
   expect(cap).toEqual({ $cap: 0 });
 
   const [one] = await session.resolve([{ from: 0, steps: [{ call: 'inc', args: [] }] }]);
@@ -29,7 +31,9 @@ test('capnweb: capability resolve, release, dispose', async () => {
   expect(two).toBe(2); // тот же инстанс
 
   session.release(0);
-  await expect(session.resolve([{ from: 0, steps: [{ call: 'inc', args: [] }] }])).rejects.toThrow('capability released');
+  await expect(session.resolve([{ from: 0, steps: [{ call: 'inc', args: [] }] }])).rejects.toThrow(
+    'capability released'
+  );
 
   session.dispose();
   await expect(session.resolve([])).rejects.toThrow('disposed');
@@ -42,7 +46,11 @@ test('capnweb: проекции message/http поверх сессии', async (
   expect(await s1.message.handle(batch)).toEqual([{ $cap: 0 }]);
 
   const s2 = capnweb(composer);
-  const res = await s2.http.handle({ method: 'POST', url: 'http://localhost/capnweb', body: batch });
+  const res = await s2.http.handle({
+    method: 'POST',
+    url: 'http://localhost/capnweb',
+    body: batch
+  });
   expect(res.status).toBe(200);
   expect(res.body).toEqual([{ $cap: 0 }]);
 });

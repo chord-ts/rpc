@@ -16,7 +16,7 @@ class Catalog {
   static $getItem = get('/items/{item_id}', {
     query: z.object({ q: z.string().optional() }),
     resp: { 200: z.object({ id: z.string() }) },
-    desc: 'Получить предмет',
+    desc: 'Получить предмет'
   });
   getItem: typeof Catalog.$getItem.fn = async () => ({ id: 'x' });
 }
@@ -34,7 +34,9 @@ test('agentTools: fn scalar tool — invoke/func/schema', async () => {
 
 test('agentTools: REST tool — flat vendor schema with auto-path, invoke ok', async () => {
   const getItem = tools.find((t) => t.name === 'Catalog_getItem')!;
-  expect(await getItem.schema['~standard'].validate({ item_id: '7', q: 'x' })).toEqual({ value: { item_id: '7', q: 'x' } });
+  expect(await getItem.schema['~standard'].validate({ item_id: '7', q: 'x' })).toEqual({
+    value: { item_id: '7', q: 'x' }
+  });
   expect(await getItem.invoke({ item_id: '7' })).toEqual({ id: 'x' });
 });
 
@@ -82,7 +84,10 @@ test('C28: void handler — func returns "" (Promise<string> honored, not undefi
 test('agentTools: stream-эндпоинты не тулы (unary only)', () => {
   class Ticker {
     constructor() {}
-    static $countdown = stream({ in: z.object({ from: z.number() }), event: z.object({ n: z.number() }) });
+    static $countdown = stream({
+      in: z.object({ from: z.number() }),
+      event: z.object({ n: z.number() })
+    });
     countdown: typeof Ticker.$countdown.fn = async function* ({ from }) {
       yield { n: from };
     };

@@ -21,7 +21,7 @@ export class CoreError extends Error {
   constructor(
     public kind: CoreErrorKind,
     message: string,
-    public data?: unknown,
+    public data?: unknown
   ) {
     super(message);
     this.name = 'CoreError';
@@ -59,7 +59,9 @@ export type Out<C extends Contract> = C['out'] extends AnySchema<infer O> ? O : 
 // обычный массив — одиночное значение-массив (провод [[…]]); объект/скаляр — одиночный вход.
 type HandlerArgs<I> = I extends unknown[] ? (number extends I['length'] ? [I] : I) : [I];
 /** Сигнатура обработчика, выведенная из контракта: аргументы из `in`, возврат из `out`. */
-export type Handler<C extends Contract> = (...args: HandlerArgs<InferOutput<C['in']>>) => Promise<Out<C>>;
+export type Handler<C extends Contract> = (
+  ...args: HandlerArgs<InferOutput<C['in']>>
+) => Promise<Out<C>>;
 export type Fn<C extends Contract> = C & {
   fn: Handler<C>;
   /** Callable-декларация: `$method(handler)` контекстно типизирует обработчик и возвращает его как есть. */
@@ -77,7 +79,7 @@ export type StreamContract = {
 /** Сигнатура stream-обработчика: async-генератор (input, signal) → события. */
 export type StreamHandler<C extends StreamContract> = (
   input: InferOutput<C['in']>,
-  signal: AbortSignal,
+  signal: AbortSignal
 ) => AsyncIterable<InferOutput<C['event']>>;
 /** Фантомный тип обработчика + callable-декларация: `$method(handler)` — identity-возврат. */
 export type StreamFn<C extends StreamContract> = C & {
@@ -96,14 +98,25 @@ export type ServiceMap = Record<string, AnyCtor>;
 // declared `public readonly`/`readonly`); arrow-field methods are filtered out.
 export type DepKeyOf<C extends AnyCtor> = {
   [K in keyof InstanceType<C>]: InstanceType<C>[K] extends (...args: any[]) => any ? never : K;
-}[keyof InstanceType<C>] & string;
+}[keyof InstanceType<C>] &
+  string;
 
 export type DepKeys<S extends ServiceMap> = { [K in keyof S]: DepKeyOf<S[K]> }[keyof S];
 
-export type UnionToIntersection<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never;
+export type UnionToIntersection<U> = (U extends unknown ? (x: U) => void : never) extends (
+  x: infer I
+) => void
+  ? I
+  : never;
 
 export type DepType<S extends ServiceMap, K> = UnionToIntersection<
-  { [Svc in keyof S]: InstanceType<S[Svc]> extends infer I ? (K extends keyof I ? I[K] : never) : never }[keyof S]
+  {
+    [Svc in keyof S]: InstanceType<S[Svc]> extends infer I
+      ? K extends keyof I
+        ? I[K]
+        : never
+      : never;
+  }[keyof S]
 >;
 
 /** DI factories keyed by dependency name; the return type must match the injected dependency. */
@@ -113,8 +126,12 @@ export type Injector<S extends ServiceMap, Ctx = any> = {
 
 export type Instantiated<S extends ServiceMap> = { [K in keyof S]: InstanceType<S[K]> };
 
-export type MethodKeys<T> = { [K in keyof T]: T[K] extends (...args: any[]) => any ? K : never }[keyof T];
-export type RemoteMethod<F> = F extends (...args: infer A) => infer R ? (...args: A) => Promise<Awaited<R>> : never;
+export type MethodKeys<T> = {
+  [K in keyof T]: T[K] extends (...args: any[]) => any ? K : never;
+}[keyof T];
+export type RemoteMethod<F> = F extends (...args: infer A) => infer R
+  ? (...args: A) => Promise<Awaited<R>>
+  : never;
 export type RemoteService<T> = { [K in MethodKeys<T>]: RemoteMethod<T[K]> };
 /** Remote (transport) client type: public arrow fields only, returns wrapped in Promise.
  * Lives here until the client layer lands (type-level projection of services, no runtime). */

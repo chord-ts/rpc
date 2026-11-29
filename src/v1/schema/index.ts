@@ -19,11 +19,11 @@ export class SchemaGenerator {
   private schema: OpenrpcDocument;
 
   /**
-  * The constructor function initializes the schema object with default values or values provided in
-  * the config parameter.
-  * @param [config] - The `config` parameter is an optional object that can contain the following
-  * properties:
-  */
+   * The constructor function initializes the schema object with default values or values provided in
+   * the config parameter.
+   * @param [config] - The `config` parameter is an optional object that can contain the following
+   * properties:
+   */
   constructor(config?: { openrpc?: Openrpc; info?: InfoObject; servers?: Servers }) {
     const openrpc = config?.openrpc ?? '1.2.6';
     const info = config?.info ?? {
@@ -38,8 +38,8 @@ export class SchemaGenerator {
     const servers = config?.servers ?? [{ url: 'http://localhost:5173' }];
     const methods: MethodObject[] = [];
     for (const [, v] of Composer.methods.entries()) {
-      const desc = this.describeMethod(v)
-      if (!desc) continue
+      const desc = this.describeMethod(v);
+      if (!desc) continue;
       methods.push(desc);
     }
 
@@ -52,14 +52,14 @@ export class SchemaGenerator {
   }
 
   describeMethod(method: MethodDescription): MethodObject | undefined {
-    if (!method.validators?.in) return
-    return
-    
+    if (!method.validators?.in) return;
+    return;
+
     const name = method.key.toString();
     const [serviceName, methodName] = name.split('.');
 
     const tags = [{ name: serviceName }];
-    let params: MethodObjectParams = [];
+    const params: MethodObjectParams = [];
     let result: MethodObjectResult | undefined;
 
     // TODO finish schema generator
@@ -67,7 +67,7 @@ export class SchemaGenerator {
     //   if (Omethod.validators.in !== method.argNames.length) {
     //     throw TypeError(
     //       `Decorated method: ${name}\n`+
-    //       'Arguments amount of decorated function must be the same as length of input validators - "in" @rpc({in: [...]}) \n' + 
+    //       'Arguments amount of decorated function must be the same as length of input validators - "in" @rpc({in: [...]}) \n' +
     //       `Got: ${method.argNames.length} arg(s), ${method.validators.in.length} validator(s)`
     //     );
     //   }
@@ -80,7 +80,6 @@ export class SchemaGenerator {
     // if (method.validators?.out) {
     //   result = { name: `${name} result`, schema: zodToJsonSchema(method.validators.out) };
     // }
-
 
     // const examples: MethodObjectExamples = [
     //   {

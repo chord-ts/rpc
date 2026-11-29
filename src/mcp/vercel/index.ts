@@ -42,9 +42,13 @@ export type McpMeta<O = unknown> = McpMetaBase & {
 
 /** Типизированная fn для MCP-деклараций: mcp.result получает value: Out<C> (I/O generics — условный
  * Out<C> внутри `C & {...}` схлопывает C при выводе). Runtime — тот же core fn. */
-export function fn<I extends AnySchema<any>, O extends AnySchema<any> | undefined = undefined>(
-  c: { in: I; out?: O; desc?: string; mcp?: McpMeta<Out<{ in: I; out: O }>>; [k: string]: unknown },
-): Fn<{ in: I; out: O }> {
+export function fn<I extends AnySchema<any>, O extends AnySchema<any> | undefined = undefined>(c: {
+  in: I;
+  out?: O;
+  desc?: string;
+  mcp?: McpMeta<Out<{ in: I; out: O }>>;
+  [k: string]: unknown;
+}): Fn<{ in: I; out: O }> {
   return coreFn(c as Contract) as unknown as Fn<{ in: I; out: O }>;
 }
 
@@ -69,7 +73,7 @@ export interface McpServerLike {
       _meta?: Record<string, unknown>;
     },
     // any: структурный адаптер-интерфейс — реальный McpServer (SDK) совместим без импортa SDK-типов.
-    handler: (args: any, ctx: { http?: { req?: Request } }) => any,
+    handler: (args: any, ctx: { http?: { req?: Request } }) => any
   ): unknown;
 }
 
@@ -82,7 +86,11 @@ export interface RegisterMcpOptions {
 
 /** Регистрирует MCP-тулы composer'а на сервере пользователя (opt-in: только эндпоинты с mcp-карманом).
  * Вызывается внутри createMcpHandler((server) => …); свои тулы пользователь регистрирует рядом. */
-export function registerMcpTools(server: McpServerLike, core: Core<any>, opts: RegisterMcpOptions = {}) {
+export function registerMcpTools(
+  server: McpServerLike,
+  core: Core<any>,
+  opts: RegisterMcpOptions = {}
+) {
   const schemas = resolveSchemas(core, opts.jsonSchema);
   const toJson = (s: AnySchema) => schemas.jsonSchema(s, 'input');
   // Итерируем эндпоинты напрямую: имя тула — mcp.name (плоское), вызов ядра — по Service.method.
@@ -101,7 +109,7 @@ export function registerMcpTools(server: McpServerLike, core: Core<any>, opts: R
         inputSchema,
         annotations: meta.annotations,
         icons: meta.icons,
-        _meta: meta._meta,
+        _meta: meta._meta
       },
       async (args, ctx) => {
         try {
@@ -122,11 +130,13 @@ export function registerMcpTools(server: McpServerLike, core: Core<any>, opts: R
           // Sanitize like jsonrpc/rest: CoreError and branded errors (RpcError/HttpError) carry
           // intentional, safe messages; an unexpected handler failure must not leak internal
           // detail through the SDK's raw error.message → isError path.
-          const safe = e instanceof CoreError || (e as Record<symbol, unknown> | null)?.[STATUS_ERROR] === true;
+          const safe =
+            e instanceof CoreError ||
+            (e as Record<symbol, unknown> | null)?.[STATUS_ERROR] === true;
           const text = safe && e instanceof Error ? e.message : 'Internal error';
           return { content: [{ type: 'text', text }], isError: true };
         }
-      },
+      }
     );
   }
 }

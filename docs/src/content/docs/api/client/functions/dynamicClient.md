@@ -2,7 +2,7 @@
 editUrl: false
 next: true
 prev: true
-title: "dynamicClient"
+title: 'dynamicClient'
 ---
 
 > **dynamicClient**\<`T`\>(`params`?): `Client`\<`T`\>
@@ -24,7 +24,7 @@ The type describes `Services`. We have to import it from the server-side code. I
 
 • **params?**: [`ClientParams`](../type-aliases/ClientParams.md)
 
-The `params` parameter is an optional object that can contain two properties. 
+The `params` parameter is an optional object that can contain two properties.
 `endpoint` - is a path for endpoint that handles JSON-RPC calls with POST method
 
 ## Returns
@@ -37,7 +37,7 @@ The function `dynamicClient` returns an instance of `Client<T>`.
 
 ```typescript
 // +server.ts
-export type Client = typeof composer.clientType
+export type Client = typeof composer.clientType;
 
 // +page.svelte
 // client and dynamicClient are the same

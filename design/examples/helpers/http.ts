@@ -38,7 +38,11 @@ const encoder = new TextEncoder();
 const KEEP_ALIVE = Symbol('keep-alive');
 
 function isStream(v: unknown): v is AsyncIterable<unknown> {
-  return typeof v === 'object' && v !== null && typeof (v as AsyncIterable<unknown>)[Symbol.asyncIterator] === 'function';
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    typeof (v as AsyncIterable<unknown>)[Symbol.asyncIterator] === 'function'
+  );
 }
 
 function headersOf(request: Request): Record<string, string> {
@@ -108,7 +112,7 @@ function sse(res: TransportResponse, ac: AbortController, keepAliveMs: number): 
     cancel() {
       ac.abort(); // клиент закрыл поток = отмена запроса; signal останавливает работу сразу
       stop();
-    },
+    }
   });
 
   return new Response(stream, {
@@ -117,20 +121,28 @@ function sse(res: TransportResponse, ac: AbortController, keepAliveMs: number): 
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache',
       'x-accel-buffering': 'no',
-      ...res.headers,
-    },
+      ...res.headers
+    }
   });
 }
 
 function respond(res: TransportResponse, format: Format<any>): Response {
   // null = значения нет → тела нет (202/204). Иначе raw-escape или кодек.
-  const out = res.body == null ? null : res.raw ? (res.body as string | Uint8Array) : format.encode(res.body);
+  const out =
+    res.body == null ? null : res.raw ? (res.body as string | Uint8Array) : format.encode(res.body);
   // FormData: content-type с boundary ставит платформа — ручной заголовок ломает multipart.
-  const headers = out instanceof FormData ? { ...res.headers } : { 'content-type': format.contentType, ...res.headers };
+  const headers =
+    out instanceof FormData
+      ? { ...res.headers }
+      : { 'content-type': format.contentType, ...res.headers };
   return new Response(out, { status: res.status, headers });
 }
 
-async function handle(protocol: HttpProtocol, event: FetchEvent, opts: HttpOptions): Promise<Response> {
+async function handle(
+  protocol: HttpProtocol,
+  event: FetchEvent,
+  opts: HttpOptions
+): Promise<Response> {
   const format = opts.format ?? json;
   let body: unknown;
   try {
@@ -138,7 +150,7 @@ async function handle(protocol: HttpProtocol, event: FetchEvent, opts: HttpOptio
   } catch {
     return new Response(JSON.stringify({ detail: 'Parse error' }), {
       status: 400,
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' }
     });
   }
   const ac = new AbortController(); // живёт ровно один запрос
@@ -147,7 +159,7 @@ async function handle(protocol: HttpProtocol, event: FetchEvent, opts: HttpOptio
     url: event.request.url,
     body,
     headers: headersOf(event.request),
-    signal: ac.signal,
+    signal: ac.signal
   };
   const res = await protocol.http.handle(req, event.locals);
   if (isStream(res.body)) return sse(res, ac, opts.keepAliveMs ?? 15_000);
@@ -155,14 +167,22 @@ async function handle(protocol: HttpProtocol, event: FetchEvent, opts: HttpOptio
 }
 
 // Каррирование (целевая форма) + старая per-call форма перегрузкой.
-export function fromSvelteKit(protocol: HttpProtocol, opts?: HttpOptions): (event: FetchEvent) => Promise<Response>;
-export function fromSvelteKit(protocol: HttpProtocol, event: FetchEvent, opts?: HttpOptions): Promise<Response>;
+export function fromSvelteKit(
+  protocol: HttpProtocol,
+  opts?: HttpOptions
+): (event: FetchEvent) => Promise<Response>;
+export function fromSvelteKit(
+  protocol: HttpProtocol,
+  event: FetchEvent,
+  opts?: HttpOptions
+): Promise<Response>;
 export function fromSvelteKit(
   protocol: HttpProtocol,
   a?: FetchEvent | HttpOptions,
-  b?: HttpOptions,
+  b?: HttpOptions
 ): Promise<Response> | ((event: FetchEvent) => Promise<Response>) {
-  if (a && typeof a === 'object' && 'request' in a) return handle(protocol, a as FetchEvent, b ?? {});
+  if (a && typeof a === 'object' && 'request' in a)
+    return handle(protocol, a as FetchEvent, b ?? {});
   const opts = (a as HttpOptions) ?? {};
   return (event: FetchEvent) => handle(protocol, event, opts);
 }

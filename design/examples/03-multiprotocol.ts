@@ -18,12 +18,20 @@ const post = (body: unknown) =>
   new Request('http://localhost/rpc', { method: 'POST', body: JSON.stringify(body) });
 
 (async () => {
-  const rpcRes = await fromSvelteKit(rpc, { request: post({ jsonrpc: '2.0', method: 'Math.count', params: 5, id: 1 }) });
+  const rpcRes = await fromSvelteKit(rpc, {
+    request: post({ jsonrpc: '2.0', method: 'Math.count', params: 5, id: 1 })
+  });
   console.log('03 jsonrpc →', await rpcRes.json()); // result: 6
 
   const list = await fromSvelteKit(mcpApi, { request: post({}) });
-  console.log('03 mcp tools →', (await list.json()).tools.map((t: any) => t.name));
+  console.log(
+    '03 mcp tools →',
+    (await list.json()).tools.map((t: any) => t.name)
+  );
 
   // Агентские тулы in-process: schema — нативный zod, invoke/func поверх ядра.
-  console.log('03 agentTools →', agentTools(composer).map((t) => t.name));
+  console.log(
+    '03 agentTools →',
+    agentTools(composer).map((t) => t.name)
+  );
 })();

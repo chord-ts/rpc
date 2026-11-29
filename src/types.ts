@@ -86,7 +86,6 @@ export interface Binding {
   handle(req: TransportRequest, ctx?: unknown): Promise<TransportResponse>;
 }
 
-
 // --- Interaction models (transport vocabulary, not per-protocol contracts) ---
 // A binding is a transport interaction model: transport-addressed (http), self-addressed
 // (message), stream. Protocols declare their nature once and hand adapters the contract they

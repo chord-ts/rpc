@@ -20,7 +20,7 @@ import {
   type StreamContract,
   type StreamFn,
   type StreamHandler,
-  type StreamOpts,
+  type StreamOpts
 } from './types';
 // Generic (dep-free) schema adapter — used only to classify array inputs at compose. schemas has
 // no runtime import of core, so this adds no cycle and keeps core vendor-neutral.
@@ -35,7 +35,7 @@ function callable<F extends (...args: never[]) => unknown, C extends object>(bin
       value: (c as Record<string, unknown>)[key],
       enumerable: true,
       configurable: true,
-      writable: true,
+      writable: true
     });
   }
   return bind as F & C;
@@ -119,12 +119,12 @@ function buildRoutes<S extends ServiceMap>(services: S): Map<string, MethodDesc>
         service,
         method,
         contract: contract as Contract,
-        use: Array.isArray(contract.use) ? contract.use : contract.use ? [contract.use] : [],
+        use: Array.isArray(contract.use) ? contract.use : contract.use ? [contract.use] : []
       });
     }
     if (hasRest && hasRpc) {
       throw new Error(
-        `[chord] ${service}: mixes REST (get/post) and RPC (fn/stream) declarations in one class — split them into separate services`,
+        `[chord] ${service}: mixes REST (get/post) and RPC (fn/stream) declarations in one class — split them into separate services`
       );
     }
 
@@ -151,8 +151,10 @@ function runChain(
   middlewares: Middleware[],
   terminal: (ctx: unknown) => Promise<unknown>
 ): Promise<unknown> {
-  const dispatch = (i: number) => (c: unknown): Promise<unknown> =>
-    i < middlewares.length ? middlewares[i](c, dispatch(i + 1)) : terminal(c);
+  const dispatch =
+    (i: number) =>
+    (c: unknown): Promise<unknown> =>
+      i < middlewares.length ? middlewares[i](c, dispatch(i + 1)) : terminal(c);
   return dispatch(0)(ctx);
 }
 
@@ -161,7 +163,9 @@ function runChain(
  * есть DI-ключи (DepKeys), options обязателен (inject нельзя обойти опусканием всего параметра). */
 export function compose<S extends ServiceMap>(
   services: S,
-  ...args: [DepKeys<S>] extends [never] ? [options?: ComposeOptions<S>] : [options: ComposeOptions<S>]
+  ...args: [DepKeys<S>] extends [never]
+    ? [options?: ComposeOptions<S>]
+    : [options: ComposeOptions<S>]
 ): Core<S> {
   const options = args[0];
   const inject = (options?.inject ?? {}) as unknown as Record<string, (ctx: any) => any>;
@@ -177,7 +181,10 @@ export function compose<S extends ServiceMap>(
   for (const desc of routes.values()) {
     if (!desc.contract) continue;
     try {
-      const json = classifier.jsonSchema(desc.contract.in) as { type?: string; prefixItems?: unknown[] };
+      const json = classifier.jsonSchema(desc.contract.in) as {
+        type?: string;
+        prefixItems?: unknown[];
+      };
       if (json && json.type === 'array') desc.positional = Array.isArray(json.prefixItems);
       // $schema is a meta annotation, not a shape keyword — ignore it when detecting a void schema.
       const shapeKeys = json ? Object.keys(json).filter((k) => k !== '$schema') : [];
@@ -207,7 +214,7 @@ export function compose<S extends ServiceMap>(
         `[chord] ${service}: constructor expects ${(Ctor as AnyCtor).length} parameter(s) but only ` +
           `${keys.length} dependency key(s) were parsed from its source. The class may be downlevelled ` +
           `to ES5 or minified — add explicit keys: static $constructor = ['key1', 'key2'] ` +
-          `(inject keys in constructor parameter order).`,
+          `(inject keys in constructor parameter order).`
       );
     }
     for (const name of keys) {
@@ -217,7 +224,7 @@ export function compose<S extends ServiceMap>(
           `[chord] ${service}: no inject factory for dependency "${name}" (from constructor parameter names). ` +
             `Minifiers mangle parameter names — if this bundle is minified, add explicit keys to the class: ` +
             `static $constructor = ['key1', 'key2'] (inject keys in constructor parameter order). ` +
-            `Available inject keys: ${keys2.length ? keys2.join(', ') : '(none)'}`,
+            `Available inject keys: ${keys2.length ? keys2.join(', ') : '(none)'}`
         );
       }
     }
@@ -226,7 +233,7 @@ export function compose<S extends ServiceMap>(
   const registry: Endpoint[] = [...routes.values()].map((d) => ({
     service: d.service,
     method: d.method,
-    contract: d.contract as (Contract & Record<string, unknown>) | null,
+    contract: d.contract as (Contract & Record<string, unknown>) | null
   }));
 
   function instantiate(ctx: unknown): Instantiated<S> {
@@ -258,7 +265,10 @@ export function compose<S extends ServiceMap>(
         if (
           params === undefined ||
           (Array.isArray(params) && params.length === 0) ||
-          (params !== null && typeof params === 'object' && !Array.isArray(params) && Object.keys(params).length === 0)
+          (params !== null &&
+            typeof params === 'object' &&
+            !Array.isArray(params) &&
+            Object.keys(params).length === 0)
         ) {
           params = undefined;
         }
@@ -277,7 +287,12 @@ export function compose<S extends ServiceMap>(
           parsedIn = unwrapped;
           positional = false;
         }
-      } else if (desc.positional === false && Array.isArray(params) && params.length === 1 && Array.isArray(params[0])) {
+      } else if (
+        desc.positional === false &&
+        Array.isArray(params) &&
+        params.length === 1 &&
+        Array.isArray(params[0])
+      ) {
         // Обёрнутая форма [[…]] — каноническая для array-схемы (chord-клиент всегда оборачивает),
         // поэтому выигрывает даже когда внешняя форма тоже валидна (z.array(z.unknown())).
         // Трейдофф: голый [['x']] как массив-массивов с unknown-элементами неотличим от обёртки.
@@ -333,7 +348,10 @@ export function compose<S extends ServiceMap>(
       throw new CoreError('not-found', `Method not found: ${call.method}`);
     }
     if (desc.contract?.event) {
-      throw new CoreError('invalid-params', `Method ${call.method} is a stream — use stream() instead`);
+      throw new CoreError(
+        'invalid-params',
+        `Method ${call.method} is a stream — use stream() instead`
+      );
     }
     const terminal = (c: unknown) => invoke(desc, call.params, c);
     return runChain(ctx, [...composerMiddlewares, ...desc.use], terminal);
@@ -343,28 +361,36 @@ export function compose<S extends ServiceMap>(
   // отмена gasket-enforced (signal.aborted → AbortError), return()/break потребителя →
   // finally-cleanup генератора. Middleware (compose.use + contract.use) применяется onion'ом
   // вокруг iterable: guard исполняется до итерации (авторизация защищает и стримы).
-  async function* stream(method: string, params: unknown, opts?: StreamOpts): AsyncIterable<unknown> {
+  async function* stream(
+    method: string,
+    params: unknown,
+    opts?: StreamOpts
+  ): AsyncIterable<unknown> {
     const desc = routes.get(method);
     if (!desc || !desc.contract?.event) {
       throw new CoreError('not-found', `Not a stream method: ${method}`);
     }
     const eventSchema = desc.contract.event;
     const signal = opts?.signal ?? new AbortController().signal;
-    const iterable = (await runChain(opts?.ctx ?? {}, [...composerMiddlewares, ...desc.use], async (c) => {
-      const parsedIn = await desc.contract!.in['~standard'].validate(params);
-      if ('issues' in parsedIn) {
-        throw new CoreError('invalid-params', 'Validation error', parsedIn.issues);
+    const iterable = (await runChain(
+      opts?.ctx ?? {},
+      [...composerMiddlewares, ...desc.use],
+      async (c) => {
+        const parsedIn = await desc.contract!.in['~standard'].validate(params);
+        if ('issues' in parsedIn) {
+          throw new CoreError('invalid-params', 'Validation error', parsedIn.issues);
+        }
+        const Ctor = services[desc.service] as AnyCtor;
+        const deps = depKeys(Ctor).map((name) => inject[name](c));
+        const instance = new Ctor(...deps);
+        const handler = instance[desc.method];
+        if (typeof handler !== 'function') {
+          throw new CoreError('not-found', `Method not found: ${method}`);
+        }
+        // .call(instance): обработчик — async function* (не стрелка), this = инстанс (this.ctx и DI).
+        return handler.call(instance, parsedIn.value, signal) as AsyncIterable<unknown>;
       }
-      const Ctor = services[desc.service] as AnyCtor;
-      const deps = depKeys(Ctor).map((name) => inject[name](c));
-      const instance = new Ctor(...deps);
-      const handler = instance[desc.method];
-      if (typeof handler !== 'function') {
-        throw new CoreError('not-found', `Method not found: ${method}`);
-      }
-      // .call(instance): обработчик — async function* (не стрелка), this = инстанс (this.ctx и DI).
-      return handler.call(instance, parsedIn.value, signal) as AsyncIterable<unknown>;
-    })) as AsyncIterable<unknown>;
+    )) as AsyncIterable<unknown>;
     for await (const event of iterable) {
       if (signal.aborted) throw new DOMException('The stream was aborted', 'AbortError');
       const parsed = await eventSchema['~standard'].validate(event);
@@ -385,6 +411,6 @@ export function compose<S extends ServiceMap>(
     endpoints: () => registry,
     run: <T>(ctx: unknown, terminal: (ctx: unknown) => Promise<T>) =>
       runChain(ctx, composerMiddlewares, terminal) as Promise<T>,
-    schemas: options?.schemas,
+    schemas: options?.schemas
   };
 }

@@ -1,1 +1,1 @@
-export {ZodAdapter} from './zod'
+export { ZodAdapter } from './zod';

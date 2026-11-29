@@ -16,7 +16,7 @@
   <img alt="maintainability" src="https://img.shields.io/codeclimate/maintainability/chord-ts/rpc?color=04E762">
 </div>
 
-<!-- 
+<!--
 ## ✅ Used inside
 
 <div align="center">
@@ -33,12 +33,12 @@ As a project grows, client–server communication becomes a maintenance burden. 
 
 ## ✨ Features (v2)
 
-* **Schema-first** — one `fn({ in, out })` declaration drives types, runtime validation, and docs
-* **Type-safe end-to-end** — the client is typed from the server binding; IDE autocompletion out of the box
-* **Multi-protocol** — JSON-RPC, REST, MCP (via `mcp-handler`) from a single registry
-* **Transport adapters** — SvelteKit, Express; protocol-agnostic, you own the transport
-* **Docs generation** — OpenRPC / OpenAPI / AsyncAPI plus clef / Swagger / ReDoc viewers
-* **Granular subpaths** — import only what you use; the root stays small and tree-shakeable
+- **Schema-first** — one `fn({ in, out })` declaration drives types, runtime validation, and docs
+- **Type-safe end-to-end** — the client is typed from the server binding; IDE autocompletion out of the box
+- **Multi-protocol** — JSON-RPC, REST, MCP (via `mcp-handler`) from a single registry
+- **Transport adapters** — SvelteKit, Express; protocol-agnostic, you own the transport
+- **Docs generation** — OpenRPC / OpenAPI / AsyncAPI plus clef / Swagger / ReDoc viewers
+- **Granular subpaths** — import only what you use; the root stays small and tree-shakeable
 
 ## ⚙️ Installation
 
@@ -68,7 +68,7 @@ class Math {
   static $add = fn({
     in: z.object({ a: z.number(), b: z.number() }),
     out: z.number(),
-    desc: 'Adds two numbers',
+    desc: 'Adds two numbers'
   });
   add = Math.$add(async ({ a, b }) => a + b);
 }
@@ -105,17 +105,18 @@ export const POST = (event) => fromSvelteKit(api, event);
 
 The root re-exports the essentials (`compose`, `fn`, `jsonrpc`, transport adapters). Everything else lives in granular subpaths — including `ZodAdapter` at `@chord-ts/rpc/schemas/zod`, so the root never pulls in zod unless you opt in:
 
-| Import | What |
-|---|---|
-| `@chord-ts/rpc/rest` | REST sugar (`get`/`post`/…) + OpenAPI/Swagger/ReDoc |
-| `@chord-ts/rpc/jsonrpc` | JSON-RPC binding + OpenRPC/clef docs |
-| `@chord-ts/rpc/transport/sveltekit` · `/express` | per-platform adapters |
-| `@chord-ts/rpc/schemas/zod` | `ZodAdapter` |
-| `@chord-ts/rpc/client` | typed client constructors |
-| `@chord-ts/rpc/mcp-handler` | MCP 2026-07-28 bridge |
-| `@chord-ts/rpc/events` · `/mcp` · `/tools` | events/AsyncAPI, MCP tools, agent tools (`agentTools`) |
+| Import                                           | What                                                   |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| `@chord-ts/rpc/rest`                             | REST sugar (`get`/`post`/…) + OpenAPI/Swagger/ReDoc    |
+| `@chord-ts/rpc/jsonrpc`                          | JSON-RPC binding + OpenRPC/clef docs                   |
+| `@chord-ts/rpc/transport/sveltekit` · `/express` | per-platform adapters                                  |
+| `@chord-ts/rpc/schemas/zod`                      | `ZodAdapter`                                           |
+| `@chord-ts/rpc/client`                           | typed client constructors                              |
+| `@chord-ts/rpc/mcp-handler`                      | MCP 2026-07-28 bridge                                  |
+| `@chord-ts/rpc/events` · `/mcp` · `/tools`       | events/AsyncAPI, MCP tools, agent tools (`agentTools`) |
 
 > **Not published yet** (code stays in `src` for contributors):
+>
 > - Cap'n Web-style capabilities (`./capnweb`) — until the security review is closed.
 > - WebSocket transport (`./transport/ws`, `fromWs`/`fromWsStream`) — until stream multiplexing
 >   lands. The client's socket mode (`jsonrpc({ socket })` from `./client`) remains available.
@@ -124,15 +125,15 @@ The root re-exports the essentials (`compose`, `fn`, `jsonrpc`, transport adapte
 
 v1 still ships (deprecated) and the root re-exports it, so existing imports keep working. The package is dual ESM+CJS — both `import` and `require('@chord-ts/rpc')` resolve (Node ≥ 20), so v1 CommonJS consumers are not broken. v2 is a new, non-overlapping API — migrate incrementally. For the step-by-step server migration, see [MIGRATION.md](./MIGRATION.md).
 
-| v1 | v2 |
-|---|---|
-| `Composer.init({ Say: new Say() })` | `compose({ Say }, { schemas: new ZodAdapter() })` |
-| `@rpc()` decorator on a method | `static $hello = fn({ in, out })` + `hello = Say.$hello(async …)` |
-| `experimentalDecorators` / `emitDecoratorMetadata` | not needed — schema-first |
-| `composer.use(sveltekitMiddleware())` + `composer.exec(event)` | `fromSvelteKit(jsonrpc(composer), event)` |
-| `client<Client>({ endpoint })` | `jsonrpc<typeof api>({ endpoint })` from `/client` |
-| `typeof composer.clientType` | `typeof jsonrpc(composer)` |
-| validation via decorator metadata | `fn({ in: z…, out: z… })` + `ZodAdapter` |
+| v1                                                             | v2                                                                |
+| -------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `Composer.init({ Say: new Say() })`                            | `compose({ Say }, { schemas: new ZodAdapter() })`                 |
+| `@rpc()` decorator on a method                                 | `static $hello = fn({ in, out })` + `hello = Say.$hello(async …)` |
+| `experimentalDecorators` / `emitDecoratorMetadata`             | not needed — schema-first                                         |
+| `composer.use(sveltekitMiddleware())` + `composer.exec(event)` | `fromSvelteKit(jsonrpc(composer), event)`                         |
+| `client<Client>({ endpoint })`                                 | `jsonrpc<typeof api>({ endpoint })` from `/client`                |
+| `typeof composer.clientType`                                   | `typeof jsonrpc(composer)`                                        |
+| validation via decorator metadata                              | `fn({ in: z…, out: z… })` + `ZodAdapter`                          |
 
 **Before (v1):**
 
@@ -143,7 +144,9 @@ import { json } from '@sveltejs/kit';
 
 class Say {
   @rpc()
-  hello(name: string): string { return `Hello, ${name}!`; }
+  hello(name: string): string {
+    return `Hello, ${name}!`;
+  }
 }
 const composer = Composer.init({ Say: new Say() });
 composer.use(sveltekitMiddleware());
